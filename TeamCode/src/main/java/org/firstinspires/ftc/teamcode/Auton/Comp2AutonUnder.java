@@ -51,8 +51,8 @@ public class Comp2AutonUnder extends OpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose shoottogarden = poseFactory.of(60, 9.1, 270);
-    private final Pose shoot1Flower1 = poseFactory.of(10.75, 46.75, 180);
+    private final Pose shoottogarden = poseFactory.of(59, 9.1, 270);
+    private final Pose shoot1Flower1 = poseFactory.of(11, 46.75, 180);
     private final Pose shoot1Flower1Control1 = poseFactory.of(16.75, 16.75, 0);
     private final Pose shoot1Flower1Control2 = poseFactory.of(25.75, 52.75, 0);
     private final Pose flower1shoot2Start = poseFactory.of(10.75, 46.75, 180);
