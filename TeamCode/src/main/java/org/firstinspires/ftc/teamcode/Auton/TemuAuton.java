@@ -44,7 +44,7 @@ public class TemuAuton extends OpMode {
     private VoltageSensor voltage;
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(58.75, 9, 90);
+    private final Pose start = poseFactory.of(58.75, 9, 270);
     private final Pose flower1 = poseFactory.of(23, 47, 180);
     private final Pose retrieveFlower1 = poseFactory.of(13, 47, 180);
     private final Pose shoot2 = poseFactory.of(59.5, 132.5, 90);
@@ -141,13 +141,13 @@ public class TemuAuton extends OpMode {
         return sequential(
                 instant(() -> outtake.setVelocity(1460)),
                 instant(() -> intake.setPower(1)),
-                waitMs(3000),
+                waitMs(2000),
                 instant(() -> {
                     transfer.setPower(0.6);
                     intake.setPower(0);
                     gate.setPosition(0.5);
                 }),
-                waitMs(3000),
+                waitMs(1500),
                 instant(() -> {
                     outtake.setVelocity(900);
                     transfer.setPower(0);
@@ -162,21 +162,21 @@ public class TemuAuton extends OpMode {
     public Command intake() {
         return sequential(
                 instant(() -> intake.setPower(1)),
-                waitMs(2000)
+                waitMs(1500)
         );
     }
 
     public Command lowerFlower(){
         return sequential(
                 instant(() -> flowerServo1.setPosition(0.4)),
-                waitMs(2000)
+                waitMs(750)
         );
     }
 
     public Command raiseFlower(){
         return sequential(
                 instant(() -> flowerServo1.setPosition(1)),
-                waitMs(2000)
+                waitMs(7500)
         );
     }
 

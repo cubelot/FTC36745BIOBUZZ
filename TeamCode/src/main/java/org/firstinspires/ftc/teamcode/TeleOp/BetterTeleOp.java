@@ -62,14 +62,17 @@ public class BetterTeleOp extends OpMode {
 
         // voltage
         double volts = voltage.getVoltage();
-
-        double feedForward = -1.13932*volts + 28.46684;
+        double nominalVoltage = 14;
+        int targetVelocity = 1460;
+//        double feedForward = -1.13932*volts + 28.46684;
+        double feedForward = nominalVoltage*(12.5/volts);
 //        double feedForward = 208.95938 * Math.pow(volts,-1.06414);
         outtake.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(25, 0 ,0, feedForward));
 
+
         // ---- Outtake / slow mode ----
         if (gamepad1.left_trigger_pressed) {
-            outtake.setVelocity(1470);
+            outtake.setVelocity(targetVelocity);
         } else {
             outtake.setVelocity(900);
         }
@@ -106,10 +109,10 @@ public class BetterTeleOp extends OpMode {
         flower = gamepad1.y;
         if (gamepad1.right_bumper) {
             intake.setPower(1 * rev);
-            transfer.setPower(0.8 * rev);
+            transfer.setPower(0.4 * rev);
             gate.setPosition(0.9);
         } else if (gamepad1.left_bumper) {
-            transfer.setPower(0.5);
+            transfer.setPower(0.6);
             gate.setPosition(0.5);
             intake.setPower(0);
         } else {
@@ -133,7 +136,8 @@ public class BetterTeleOp extends OpMode {
         telemetry.addData("Robot Heading", Math.toDegrees(robotPose.heading()));
         telemetry.addData("volts", volts);
         telemetry.addData("velocity", outtake.getVelocity());
-        telemetry.addData("rpm", rpm);
+        telemetry.addData("target velocity", targetVelocity);
+        telemetry.addData("nominal feedforward", nominalVoltage);
         telemetry.addData("Feedforward", feedForward);
         telemetry.update();
     }
