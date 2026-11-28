@@ -40,7 +40,7 @@ public class bangbang extends OpMode {
     double kP = 0.0035;   // Proportional gain (corrects small drops)
     double kV = 0.000327577967476; // Velocity feedforward (1 / max_ticks_per_sec)
     double kS = 0.087;    // Static feedforward (overcomes friction)
-    double bangBangThreshold = 100.0; // Ticks/sec window to switch to PVS
+    double bangBangThreshold = 120.0; // Ticks/sec window to switch to PVS
     double voltageTest = 12.35;
     /**
      * Currently active target velocity preset.
@@ -75,7 +75,7 @@ public class bangbang extends OpMode {
         intake = hardwareMap.get(DcMotor.class, "Intake");
         voltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
         // Enable closed-loop velocity mode using built-in motor encoder
-    shooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        shooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         // Set motor direction to reversed
         shooter.setDirection(DcMotorSimple.Direction.FORWARD);
         shooter.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
@@ -102,95 +102,96 @@ public class bangbang extends OpMode {
         double currentVelocity = shooter.getVelocity();
         double error = targetVelocity - currentVelocity;
 
-//        if (1 > 2) {
-//            // 1. BANG-BANG: Too slow, blast full power to spin up fast
-//            shooter.setPower(1.0);
-//        } else {
+        if (error > bangBangThreshold) {
+            // 1. BANG-BANG: Too slow, blast full power to spin up fast
+            shooter.setPower(1.0);
+        } else {
             // 2. PVS: Close to target, use smooth feedback + feedforward
             double pTerm = kP * error;
             double ffTerm = (kV * targetVelocity) + kS;
 
             // Clamp output between 0 and 1 so the motor never actively brakes
             double power = Math.max(0.0, Math.min(1.0, pTerm + ffTerm));
-            shooter.setPower(power*(13.11/volts));
+            shooter.setPower(power * (13.11 / volts));
 //        }
 
 
-        // Y Button: Toggle target velocity between highVelocity (1500) and lowVelocity (900)
+            // Y Button: Toggle target velocity between highVelocity (1500) and lowVelocity (900)
 
 
-        // B Button: Cycle through the step sizes array for tuning adjustments
-        if (gamepad1.bWasPressed()) {
-            stepIndex = (stepIndex + 1) % stepsizes.length;
-        }
-
-        // D-Pad Left: Increase Feedforward gain (F) by the current step size
-        if (gamepad1.dpadLeftWasPressed()) {
-            bangBangThreshold += stepsizes[stepIndex];
-        }
-
-        // D-Pad Right: Decrease Feedforward gain (F) by the current step size
-        if (gamepad1.dpadRightWasPressed()) {
-            bangBangThreshold -= stepsizes[stepIndex];
-        }
-
-        // D-Pad Up: Increase Feedforward gain (F) by the current step size
-        if (gamepad1.dpadUpWasPressed()) {
-            voltageTest += stepsizes[stepIndex];
-        }
-
-        // D-Pad Down: Decrease Feedforward gain (F) by the current step size
-        if (gamepad1.dpadDownWasPressed()) {
-            voltageTest -= stepsizes[stepIndex];
-        }
-
-        if(gamepad1.aWasPressed()){
-            highVelocity += stepsizes[stepIndex];
-        }
-
-        if (gamepad1.xWasPressed()){
-            highVelocity -= stepsizes[stepIndex];
-        }
-
-        if (gamepad1.yWasPressed()) {
-            if (targetVelocity == highVelocity) {
-                targetVelocity = lowVelocity;
-            } else {
-                targetVelocity = highVelocity;
+            // B Button: Cycle through the step sizes array for tuning adjustments
+            if (gamepad1.bWasPressed()) {
+                stepIndex = (stepIndex + 1) % stepsizes.length;
             }
-        }
 
-        if (gamepad1.right_bumper) {
-            transfer.setPower(transferPower*(voltageTest/volts));
-        } else {
-            transfer.setPower(0);
-        }
-        if (gamepad1.left_bumper) {
-            intake.setPower(1);
-        } else {
-            intake.setPower(0);
-        }
-        if (gamepad1.rightTriggerWasPressed()) {
-            transferPower += 0.01;
-        } else if (gamepad1.leftTriggerWasPressed()) {
-            transferPower -= 0.01;
-        }
+            // D-Pad Left: Increase Feedforward gain (F) by the current step size
+            if (gamepad1.dpadLeftWasPressed()) {
+                bangBangThreshold += stepsizes[stepIndex];
+            }
 
-        telemetry.addData("Target Velocity", targetVelocity);
-        telemetry.addData("Current Velocity", "%.2f", currentVelocity);
-        telemetry.addData("Error", "%.2f", error);
-        telemetry.addLine("------------------------------------");
-        telemetry.addData("Tuning P", "%.15f", kP);
-        telemetry.addData("Tuning V","%.15f", kV);
-        telemetry.addData("Tuning S","%.15f", kS);
-        telemetry.addData("bangbang","%.15f", bangBangThreshold);
-        telemetry.addData("Step Size", "%.15f (B Button)", stepsizes[stepIndex]);
-        telemetry.addData("Transfer Power", transferPower);
-        telemetry.addData("transferpowterting with voltagecompesnation", transferPower*(voltageTest/volts));
-        telemetry.addData("power", power*(13.11/volts));
-        telemetry.addData("VoltageThingTest","%.5f", voltageTest);
+            // D-Pad Right: Decrease Feedforward gain (F) by the current step size
+            if (gamepad1.dpadRightWasPressed()) {
+                bangBangThreshold -= stepsizes[stepIndex];
+            }
 
-        telemetry.update();
+            // D-Pad Up: Increase Feedforward gain (F) by the current step size
+            if (gamepad1.dpadUpWasPressed()) {
+                voltageTest += stepsizes[stepIndex];
+            }
 
+            // D-Pad Down: Decrease Feedforward gain (F) by the current step size
+            if (gamepad1.dpadDownWasPressed()) {
+                voltageTest -= stepsizes[stepIndex];
+            }
+
+            if (gamepad1.aWasPressed()) {
+                highVelocity += stepsizes[stepIndex];
+            }
+
+            if (gamepad1.xWasPressed()) {
+                highVelocity -= stepsizes[stepIndex];
+            }
+
+            if (gamepad1.yWasPressed()) {
+                if (targetVelocity == highVelocity) {
+                    targetVelocity = lowVelocity;
+                } else {
+                    targetVelocity = highVelocity;
+                }
+            }
+
+            if (gamepad1.right_bumper) {
+                transfer.setPower(transferPower * (voltageTest / volts));
+            } else {
+                transfer.setPower(0);
+            }
+            if (gamepad1.left_bumper) {
+                intake.setPower(1);
+            } else {
+                intake.setPower(0);
+            }
+            if (gamepad1.rightTriggerWasPressed()) {
+                transferPower += 0.01;
+            } else if (gamepad1.leftTriggerWasPressed()) {
+                transferPower -= 0.01;
+            }
+
+            telemetry.addData("Target Velocity", targetVelocity);
+            telemetry.addData("Current Velocity", "%.2f", currentVelocity);
+            telemetry.addData("Error", "%.2f", error);
+            telemetry.addLine("------------------------------------");
+            telemetry.addData("Tuning P", "%.15f", kP);
+            telemetry.addData("Tuning V", "%.15f", kV);
+            telemetry.addData("Tuning S", "%.15f", kS);
+            telemetry.addData("bangbang", "%.15f", bangBangThreshold);
+            telemetry.addData("Step Size", "%.15f (B Button)", stepsizes[stepIndex]);
+            telemetry.addData("Transfer Power", transferPower);
+            telemetry.addData("transferpowterting with voltagecompesnation", transferPower * (voltageTest / volts));
+            telemetry.addData("power", power * (13.11 / volts));
+            telemetry.addData("VoltageThingTest", "%.5f", voltageTest);
+
+            telemetry.update();
+
+        }
     }
 }
