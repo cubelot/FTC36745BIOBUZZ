@@ -32,7 +32,7 @@ public class flywheel extends OpMode {
     /**
      * Target velocity presets in encoder ticks per second.
      */
-    double highVelocity = 1470;
+    double highVelocity = 1460;
     double lowVelocity = 900;
 
     /**

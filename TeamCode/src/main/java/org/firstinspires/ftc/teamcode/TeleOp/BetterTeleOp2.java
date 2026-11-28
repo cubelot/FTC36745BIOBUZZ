@@ -109,7 +109,8 @@ public class BetterTeleOp2 extends OpMode {
         flower = gamepad1.y;
         if (gamepad2.right_bumper) {
             intake.setPower(1 * rev);
-            transfer.setPower(0.8 * rev);
+//            transfer.setPower(0.8 * rev);
+            transfer.setPower(0);
             gate.setPosition(0.9);
         } else if (gamepad2.left_bumper) {
             transfer.setPower(0.5);
