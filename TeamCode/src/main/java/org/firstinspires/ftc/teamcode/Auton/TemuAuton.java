@@ -24,8 +24,9 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "AutoPath", group = "Autonomous")
+@Autonomous(name = "Comp2Auton", group = "Autonomous")
 public class TemuAuton extends OpMode {
+    //hi
 
     private Follower follower;
     private DcMotorEx outtake;
@@ -44,22 +45,33 @@ public class TemuAuton extends OpMode {
     private VoltageSensor voltage;
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(58.75, 9, 90);
+    private final Pose start = poseFactory.of(58.75, 9, 270);
     private final Pose flower1 = poseFactory.of(23, 47, 180);
     private final Pose retrieveFlower1 = poseFactory.of(13, 47, 180);
-    private final Pose shoot2 = poseFactory.of(59.5, 132.5, 90);
-    private final Pose shoot2Control1 = poseFactory.of(0, 180, 0);
-    private final Pose shoot2Control2 = poseFactory.of(75, 70, 0);
+    private final Pose shoot2 = poseFactory.of(59.5, 131, 90);
+    private final Pose shoot2Control1 = poseFactory.of(20, 110, 0);
+    private final Pose shoot2Control2 = poseFactory.of(60, 110, 0);
+
     private final Pose flower2 = poseFactory.of(46.75, 118, 90);
-    private final Pose flower2Control = poseFactory.of(67, 100, 0);
+    private final Pose flower2Control = poseFactory.of(60, 110, 0);
     private final Pose retrieveFlower2 = poseFactory.of(46.75, 127, 90);
 
     private final Pose park = poseFactory.of(10, 100, 90);
-    private final Pose parkControl1 = poseFactory.of(70, 110, 0);
+    private final Pose parkControl1 = poseFactory.of(50, 110, 0);
+    double kP = 0.0035;   // Proportional gain (corrects small drops)
+    double kV = 0.000327577967476; // Velocity feedforward (1 / max_ticks_per_sec)
+    double kS = 0.087;    // Static feedforward (overcomes friction)
+    double bangBangThreshold = 175.0; // Ticks/sec window to switch to PVS
+
+    int highVelocity = 1450;
+    int lowVelocity = 800;
+
+    int targetVelocity = highVelocity;
 
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
+                waitMs(500),
                 shoot(),
                 follow(follower, shoot1toflower1()),
                 lowerFlower(),
@@ -112,15 +124,42 @@ public class TemuAuton extends OpMode {
         follower.update();
         Scheduler.execute();
 
-        telemetry.addData("x", follower.pose().x());
-        telemetry.addData("y", follower.pose().y());
-        telemetry.addData("heading", follower.pose().heading());
+
+
+
+        if (targetVelocity == 0) {
+            outtake.setPower(0);
+            return;
+        }
+        double volts = voltage.getVoltage();
+        double currentVelocity = outtake.getVelocity();
+        double error = targetVelocity - currentVelocity;
+        double power = 0;
+        if (error > bangBangThreshold) {
+            // 1. BANG-BANG: Too slow, blast full power to spin up fast
+            power = 1;
+            outtake.setPower(power);
+        } else {
+            // 2. PVS: Close to target, use smooth feedback + feedforward
+            double pTerm = kP * error;
+            double ffTerm = (kV * targetVelocity) + kS;
+
+            // Clamp output between 0 and 1 so the motor never actively brakes
+            power = (Math.max(0.0, Math.min(1.0, pTerm + ffTerm))) * (13.11 / volts);
+            outtake.setPower(power);
+            //       }
+        }
 
         if (follower.currentPath() != null) {
             telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
             telemetry.addData("Path number", follower.pathIndex());
         }
-
+        telemetry.addData("x", follower.pose().x());
+        telemetry.addData("y", follower.pose().y());
+        telemetry.addData("heading", follower.pose().heading());
+        telemetry.addData("target velocity", targetVelocity);
+        telemetry.addData("current velocity", currentVelocity);
+        telemetry.addData("outtake power", power);
         telemetry.update();
     }
 
@@ -129,7 +168,7 @@ public class TemuAuton extends OpMode {
         Scheduler.reset();
 
 
-        if (outtake != null) outtake.setPower(0); outtake.setVelocity(0);
+        if (outtake != null) outtake.setPower(0);
         if (intake != null) intake.setPower(0);
         if (transfer != null) transfer.setPower(0);
 
@@ -139,44 +178,49 @@ public class TemuAuton extends OpMode {
 
     public Command shoot() {
         return sequential(
-                instant(() -> outtake.setVelocity(1460)),
+                instant(() -> targetVelocity = highVelocity),
                 instant(() -> intake.setPower(1)),
-                waitMs(3000),
+                waitMs(2000),
                 instant(() -> {
-                    transfer.setPower(0.6);
+                    transfer.setPower(0.6 * (12.35/voltage.getVoltage()));
                     intake.setPower(0);
                     gate.setPosition(0.5);
                 }),
-                waitMs(3000),
+                waitMs(2000),
+                instant(() -> targetVelocity = lowVelocity),
                 instant(() -> {
-                    outtake.setVelocity(900);
                     transfer.setPower(0);
                     gate.setPosition(0.9);
-                } )
+                })
+
         );
 
 
     }
 
 
+
     public Command intake() {
         return sequential(
                 instant(() -> intake.setPower(1)),
-                waitMs(2000)
+                instant(() -> transfer.setPower(0.5)),
+                waitMs(1250),
+                instant(() -> intake.setPower(0)),
+                instant(() -> transfer.setPower(0))
         );
     }
 
     public Command lowerFlower(){
         return sequential(
                 instant(() -> flowerServo1.setPosition(0.4)),
-                waitMs(2000)
+                waitMs(750)
         );
     }
 
     public Command raiseFlower(){
         return sequential(
                 instant(() -> flowerServo1.setPosition(1)),
-                waitMs(2000)
+                waitMs(500)
         );
     }
 

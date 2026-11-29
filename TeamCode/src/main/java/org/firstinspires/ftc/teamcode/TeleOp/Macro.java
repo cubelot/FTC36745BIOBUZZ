@@ -1,20 +1,24 @@
 package org.firstinspires.ftc.teamcode.TeleOp;
+import com.seattlesolvers.solverslib.pedroCommand.TurnToCommand;
 
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+
 public class Macro {
     public static void turnToHive(Pose currentPose, Follower follower) {
+        //krish fait cette projet
+        double targetHeading = 0;
         if(currentPose.y() > 72) {
-            double targetHeading = 1 - (Math.atan2(88 - currentPose.y(), 58 - currentPose.x()));
-            follower.hold(new Pose(currentPose.x(), currentPose.y(), targetHeading));
-
-        } else if(currentPose.y() < 72) {
-            double targetHeading = 1 - (Math.atan2(55 - currentPose.y(), 58 - currentPose.x()));
-            follower.hold(new Pose(currentPose.x(), currentPose.y(), targetHeading));
+            targetHeading = Math.PI + Math.atan2(88 - currentPose.y(), 58 - currentPose.x());
+        } else if (currentPose.y() <  72) {
+            targetHeading = Math.PI + Math.atan2(58 - currentPose.y(), 58 - currentPose.x());
         }
+        Pose turnPose = new Pose(currentPose.x(), currentPose.y(), targetHeading);
+        follower.hold(turnPose);
     }
 
 }
