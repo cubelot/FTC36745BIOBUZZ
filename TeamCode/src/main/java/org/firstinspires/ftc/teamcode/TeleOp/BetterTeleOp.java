@@ -32,12 +32,12 @@ public class BetterTeleOp extends OpMode {
     double kP = 0.0035;   // Proportional gain (corrects small drops)
     double kV = 0.000327577967476; // Velocity feedforward (1 / max_ticks_per_sec)
     double kS = 0.087;    // Static feedforward (overcomes friction)
-    double bangBangThreshold = 175.0; // Ticks/sec window to switch to PVS
+    double bangBangThreshold = 225.0; // Ticks/sec window to switch to PVS
 
     double transferPower = 0.6;
 
     int highVelocity = 1460;
-    int lowVelocity = 750;
+    int lowVelocity = 800;
 
     int targetVelocity = highVelocity;
 
