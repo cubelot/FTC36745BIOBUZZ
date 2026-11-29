@@ -14,7 +14,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-@TeleOp(name = "Better Mecanum Teleop Two Controller w/ PVS")
+@TeleOp(name = "Better Mecanum Teleop NEW w/ PVS")
 public class BetterTeleOp2 extends OpMode {
     private Follower follower;
     DcMotorEx outtake;
@@ -32,7 +32,7 @@ public class BetterTeleOp2 extends OpMode {
     double kP = 0.0035;   // Proportional gain (corrects small drops)
     double kV = 0.000327577967476; // Velocity feedforward (1 / max_ticks_per_sec)
     double kS = 0.087;    // Static feedforward (overcomes friction)
-    double bangBangThreshold = 120.0; // Ticks/sec window to switch to PVS
+    double bangBangThreshold = 175.0; // Ticks/sec window to switch to PVS
 
     double transferPower = 0.6;
 
@@ -76,6 +76,13 @@ public class BetterTeleOp2 extends OpMode {
 
 
         // voltage
+
+        // ---- Outtake / slow mode ----
+        if (gamepad2.left_trigger_pressed) {
+            targetVelocity = highVelocity;
+        } else {
+            targetVelocity = lowVelocity;
+        }
         if (targetVelocity == 0) {
             outtake.setPower(0);
             return;
@@ -95,15 +102,7 @@ public class BetterTeleOp2 extends OpMode {
             // Clamp output between 0 and 1 so the motor never actively brakes
             double power = (Math.max(0.0, Math.min(1.0, pTerm + ffTerm))) * (13.11 / volts);
             outtake.setPower(power);
-//       }
-            // ---- Outtake / slow mode ----
-            if (gamepad2.left_trigger_pressed) {
-                targetVelocity = highVelocity;
-                outtake.setVelocity(targetVelocity);
-            } else {
-                targetVelocity = lowVelocity;
-                outtake.setVelocity(targetVelocity);
-            }
+            //       }
             if (gamepad1.right_trigger_pressed) {
                 mPower = 0.4;
             } else {
@@ -140,7 +139,7 @@ public class BetterTeleOp2 extends OpMode {
 
             if (gamepad2.right_bumper) {
                 intake.setPower(1 * rev);
-                transfer.setPower(0.4 * rev);
+                transfer.setPower(0.5 * rev);
                 gate.setPosition(0.9);
             } else if (gamepad2.left_bumper) {
                 transfer.setPower(transferPower);
@@ -154,10 +153,10 @@ public class BetterTeleOp2 extends OpMode {
 
             Pose robotPose = follower.pose(); // returns a Pose object
 
-            if (gamepad2.b && !gamepadB) {
+            if (gamepad1.b && !gamepadB) {
                 Macro.turnToHive(robotPose, follower);
             }
-            gamepadB = gamepad2.b;
+            gamepadB = gamepad1.b;
 
             double rpm = (outtake.getVelocity() / 28) * 60;
 
@@ -166,7 +165,7 @@ public class BetterTeleOp2 extends OpMode {
             telemetry.addData("Robot Y", robotPose.y());
             telemetry.addData("Robot Heading", Math.toDegrees(robotPose.heading()));
             telemetry.addData("volts", volts);
-            telemetry.addData("velocity", outtake.getVelocity());
+            telemetry.addData("velocity", currentVelocity);
             telemetry.addData("target velocity", targetVelocity);
             telemetry.addData("outtake power", power);
             telemetry.addData("transfer power", transferPower);

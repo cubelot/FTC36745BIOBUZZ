@@ -40,7 +40,7 @@ public class bangbang extends OpMode {
     double kP = 0.0035;   // Proportional gain (corrects small drops)
     double kV = 0.000327577967476; // Velocity feedforward (1 / max_ticks_per_sec)
     double kS = 0.087;    // Static feedforward (overcomes friction)
-    double bangBangThreshold = 120.0; // Ticks/sec window to switch to PVS
+    double bangBangThreshold = 175.0; // Ticks/sec window to switch to PVS
     double voltageTest = 12.35;
     /**
      * Currently active target velocity preset.
