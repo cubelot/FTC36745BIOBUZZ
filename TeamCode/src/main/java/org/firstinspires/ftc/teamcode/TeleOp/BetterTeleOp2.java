@@ -14,7 +14,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-@TeleOp(name = "Better Mecanum Teleop TWO Controller NEW")
+@TeleOp(name = "2ControllerMecanumTeleOp")
 public class BetterTeleOp2 extends OpMode {
     private Follower follower;
     DcMotorEx outtake;
@@ -153,10 +153,10 @@ public class BetterTeleOp2 extends OpMode {
 
             Pose robotPose = follower.pose(); // returns a Pose object
 
-            if (gamepad1.b && !gamepadB) {
+            if(gamepad1.xWasPressed()) {
                 Macro.turnToHive(robotPose, follower);
+                //autoAIM works!!!
             }
-            gamepadB = gamepad1.b;
 
             double rpm = (outtake.getVelocity() / 28) * 60;
 

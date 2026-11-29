@@ -16,7 +16,7 @@ import com.seattlesolvers.solverslib.pedroCommand.TurnToCommand;
 
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-@TeleOp(name = "Better Mecanum Teleop NEW w/ PVS")
+@TeleOp(name = "Mecanum TeleOp")
 public class BetterTeleOp extends OpMode {
     private Follower follower;
     DcMotorEx outtake;
@@ -155,8 +155,9 @@ public class BetterTeleOp extends OpMode {
 
             Pose robotPose = follower.pose(); // returns a Pose object
 
-            if(gamepad1.leftBumperWasPressed() && gamepad1.rightBumperWasPressed()) {
+            if(gamepad1.xWasPressed()) {
                 Macro.turnToHive(robotPose, follower);
+                //autoAIM works!!!
             }
 
             double rpm = (outtake.getVelocity() / 28) * 60;
