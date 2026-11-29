@@ -26,6 +26,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Autonomous(name = "Comp2Auton", group = "Autonomous")
 public class TemuAuton extends OpMode {
+    //hi
 
     private Follower follower;
     private DcMotorEx outtake;
