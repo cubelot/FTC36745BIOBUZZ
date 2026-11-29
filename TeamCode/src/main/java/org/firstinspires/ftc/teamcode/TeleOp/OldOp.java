@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @TeleOp(name = "Better Mecanum Teleop with PF, OLD")
 @Disabled
-public class BetterTeleOpPF extends OpMode {
+public class OldOp extends OpMode {
     private Follower follower;
     DcMotorEx outtake;
     DcMotor intake;

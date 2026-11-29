@@ -11,6 +11,8 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.seattlesolvers.solverslib.pedroCommand.TurnCommand;
+import com.seattlesolvers.solverslib.pedroCommand.TurnToCommand;
 
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -153,12 +155,12 @@ public class BetterTeleOp extends OpMode {
 
             Pose robotPose = follower.pose(); // returns a Pose object
 
-            if (gamepad1.b && !gamepadB) {
+            if(gamepad1.leftBumperWasPressed() && gamepad1.rightBumperWasPressed()) {
                 Macro.turnToHive(robotPose, follower);
             }
-            gamepadB = gamepad1.b;
 
             double rpm = (outtake.getVelocity() / 28) * 60;
+
 
 
             telemetry.addData("Robot X", robotPose.x());
