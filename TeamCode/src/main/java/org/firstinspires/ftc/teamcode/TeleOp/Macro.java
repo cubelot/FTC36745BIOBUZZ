@@ -10,11 +10,12 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 public class Macro {
     public static void turnToHive(Pose currentPose, Follower follower) {
+        //krish fait cette projet
         double targetHeading = 0;
         if(currentPose.y() > 72) {
-            targetHeading = Math.atan2(88 - currentPose.y(), 58 - currentPose.x());
+            targetHeading = Math.PI + Math.atan2(88 - currentPose.y(), 58 - currentPose.x());
         } else if (currentPose.y() <  72) {
-            targetHeading = Math.atan2(58 - currentPose.y(), 58 - currentPose.x());
+            targetHeading = Math.PI + Math.atan2(58 - currentPose.y(), 58 - currentPose.x());
         }
         Pose turnPose = new Pose(currentPose.x(), currentPose.y(), targetHeading);
         follower.hold(turnPose);

@@ -47,29 +47,31 @@ public class TemuAuton extends OpMode {
 
     private final Pose start = poseFactory.of(58.75, 9, 270);
     private final Pose flower1 = poseFactory.of(23, 47, 180);
-    private final Pose retrieveFlower1 = poseFactory.of(12.5, 47, 180);
+    private final Pose retrieveFlower1 = poseFactory.of(13, 47, 180);
     private final Pose shoot2 = poseFactory.of(59.5, 131, 90);
     private final Pose shoot2Control1 = poseFactory.of(20, 110, 0);
+    private final Pose shoot2Control2 = poseFactory.of(60, 110, 0);
 
     private final Pose flower2 = poseFactory.of(46.75, 118, 90);
     private final Pose flower2Control = poseFactory.of(60, 110, 0);
-    private final Pose retrieveFlower2 = poseFactory.of(46.75, 128, 90);
+    private final Pose retrieveFlower2 = poseFactory.of(46.75, 127, 90);
 
     private final Pose park = poseFactory.of(10, 100, 90);
     private final Pose parkControl1 = poseFactory.of(50, 110, 0);
     double kP = 0.0035;   // Proportional gain (corrects small drops)
     double kV = 0.000327577967476; // Velocity feedforward (1 / max_ticks_per_sec)
     double kS = 0.087;    // Static feedforward (overcomes friction)
-    double bangBangThreshold = 225.0; // Ticks/sec window to switch to PVS
+    double bangBangThreshold = 175.0; // Ticks/sec window to switch to PVS
 
-    int highVelocity = 1460;
+    int highVelocity = 1450;
     int lowVelocity = 800;
 
-    int targetVelocity = lowVelocity;
+    int targetVelocity = highVelocity;
 
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
+                waitMs(500),
                 shoot(),
                 follow(follower, shoot1toflower1()),
                 lowerFlower(),
@@ -184,7 +186,7 @@ public class TemuAuton extends OpMode {
                     intake.setPower(0);
                     gate.setPosition(0.5);
                 }),
-                waitMs(1250),
+                waitMs(2000),
                 instant(() -> targetVelocity = lowVelocity),
                 instant(() -> {
                     transfer.setPower(0);
@@ -195,6 +197,7 @@ public class TemuAuton extends OpMode {
 
 
     }
+
 
 
     public Command intake() {
@@ -210,14 +213,14 @@ public class TemuAuton extends OpMode {
     public Command lowerFlower(){
         return sequential(
                 instant(() -> flowerServo1.setPosition(0.4)),
-                waitMs(500)
+                waitMs(750)
         );
     }
 
     public Command raiseFlower(){
         return sequential(
                 instant(() -> flowerServo1.setPosition(1)),
-                waitMs(300)
+                waitMs(500)
         );
     }
 
@@ -234,7 +237,7 @@ public class TemuAuton extends OpMode {
     }
 
     public Path shoot2() {
-        return Paths.curve(flower1, shoot2Control1, shoot2).linear(flower1, shoot2);
+        return Paths.curve(flower1, shoot2Control1, shoot2Control2, shoot2).linear(flower1, shoot2);
     }
 
     public Path flower2() {
