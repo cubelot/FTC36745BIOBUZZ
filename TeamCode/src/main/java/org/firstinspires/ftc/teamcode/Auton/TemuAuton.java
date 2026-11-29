@@ -46,16 +46,25 @@ public class TemuAuton extends OpMode {
 
     private final Pose start = poseFactory.of(58.75, 9, 270);
     private final Pose flower1 = poseFactory.of(23, 47, 180);
-    private final Pose retrieveFlower1 = poseFactory.of(13, 47, 180);
+    private final Pose retrieveFlower1 = poseFactory.of(12, 47, 180);
     private final Pose shoot2 = poseFactory.of(59.5, 132.5, 90);
     private final Pose shoot2Control1 = poseFactory.of(0, 180, 0);
     private final Pose shoot2Control2 = poseFactory.of(75, 70, 0);
     private final Pose flower2 = poseFactory.of(46.75, 118, 90);
     private final Pose flower2Control = poseFactory.of(67, 100, 0);
-    private final Pose retrieveFlower2 = poseFactory.of(46.75, 127, 90);
+    private final Pose retrieveFlower2 = poseFactory.of(46.75, 128, 90);
 
     private final Pose park = poseFactory.of(10, 100, 90);
     private final Pose parkControl1 = poseFactory.of(70, 110, 0);
+    double kP = 0.0035;   // Proportional gain (corrects small drops)
+    double kV = 0.000327577967476; // Velocity feedforward (1 / max_ticks_per_sec)
+    double kS = 0.087;    // Static feedforward (overcomes friction)
+    double bangBangThreshold = 175.0; // Ticks/sec window to switch to PVS
+
+    int highVelocity = 1460;
+    int lowVelocity = 750;
+
+    int targetVelocity = lowVelocity;
 
     // Autonomous routine
     public Command autoRoutine() {
@@ -116,6 +125,29 @@ public class TemuAuton extends OpMode {
         telemetry.addData("y", follower.pose().y());
         telemetry.addData("heading", follower.pose().heading());
 
+
+        if (targetVelocity == 0) {
+            outtake.setPower(0);
+            return;
+        }
+        double volts = voltage.getVoltage();
+        double currentVelocity = outtake.getVelocity();
+        double error = targetVelocity - currentVelocity;
+
+        if (error > bangBangThreshold) {
+            // 1. BANG-BANG: Too slow, blast full power to spin up fast
+            outtake.setPower(1.0);
+        } else {
+            // 2. PVS: Close to target, use smooth feedback + feedforward
+            double pTerm = kP * error;
+            double ffTerm = (kV * targetVelocity) + kS;
+
+            // Clamp output between 0 and 1 so the motor never actively brakes
+            double power = (Math.max(0.0, Math.min(1.0, pTerm + ffTerm))) * (13.11 / volts);
+            outtake.setPower(power);
+            //       }
+        }
+
         if (follower.currentPath() != null) {
             telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
             telemetry.addData("Path number", follower.pathIndex());
@@ -139,20 +171,21 @@ public class TemuAuton extends OpMode {
 
     public Command shoot() {
         return sequential(
-                instant(() -> outtake.setVelocity(1460)),
+                instant(() -> targetVelocity = highVelocity),
                 instant(() -> intake.setPower(1)),
-                waitMs(2000),
+                waitMs(1500),
                 instant(() -> {
                     transfer.setPower(0.6);
                     intake.setPower(0);
                     gate.setPosition(0.5);
                 }),
                 waitMs(1500),
+                instant(() -> targetVelocity = lowVelocity),
                 instant(() -> {
-                    outtake.setVelocity(900);
                     transfer.setPower(0);
                     gate.setPosition(0.9);
-                } )
+                })
+
         );
 
 

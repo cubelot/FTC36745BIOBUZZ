@@ -14,7 +14,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
-@TeleOp(name = "Better Mecanum Teleop NEW w/ PVS")
+@TeleOp(name = "Better Mecanum Teleop TWO Controller NEW")
 public class BetterTeleOp2 extends OpMode {
     private Follower follower;
     DcMotorEx outtake;
