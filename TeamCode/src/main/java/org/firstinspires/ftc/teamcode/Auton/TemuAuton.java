@@ -56,14 +56,14 @@ public class TemuAuton extends OpMode {
     private final Pose flower2Control = poseFactory.of(60, 110, 0);
     private final Pose retrieveFlower2 = poseFactory.of(46.75, 127, 90);
 
-    private final Pose park = poseFactory.of(10, 100, 90);
+    private final Pose park = poseFactory.of(10, 120, 90);
     private final Pose parkControl1 = poseFactory.of(50, 110, 0);
     double kP = 0.0035;   // Proportional gain (corrects small drops)
     double kV = 0.000327577967476; // Velocity feedforward (1 / max_ticks_per_sec)
     double kS = 0.087;    // Static feedforward (overcomes friction)
     double bangBangThreshold = 175.0; // Ticks/sec window to switch to PVS
 
-    int highVelocity = 1450;
+    int highVelocity = 1440;
     int lowVelocity = 800;
 
     int targetVelocity = highVelocity;
