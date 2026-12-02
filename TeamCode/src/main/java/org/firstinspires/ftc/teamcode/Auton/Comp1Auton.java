@@ -40,7 +40,7 @@ public class Comp1Auton extends OpMode {
     private VoltageSensor voltage;
 
     private final Pose startPose = p.of(60, 12, 90);
-    private final Pose endPose = p.of(12, 108, 90);
+    private final Pose endPose = p.of(24, 48, 90);
 
     private final Pose control1 = p.of(12, 32, 90);
 
