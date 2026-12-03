@@ -31,14 +31,19 @@ public class BetterTeleOp extends OpMode {
     boolean flower = false;
     boolean flowerToggle = false;
     boolean gamepadB = false;
-    double kP = 0.0035;   // Proportional gain (corrects small drops)
-    double kV = 0.000327577967476; // Velocity feedforward (1 / max_ticks_per_sec)
-    double kS = 0.087;    // Static feedforward (overcomes friction)
-    double bangBangThreshold = 175.0; // Ticks/sec window to switch to PVS
+//    double kP = 0.0035;   // Proportional gain (corrects small drops)
+//    double kV = 0.000327577967476; // Velocity feedforward (1 / max_ticks_per_sec)
+//    double kS = 0.087;    // Static feedforward (overcomes friction)
+//    double bangBangThreshold = 175.0; // Ticks/sec window to switch to PVS
+double kP = 0.0084;   // Proportional gain (corrects small drops)
+    double kV = 0.0003660015423; // Velocity feedforward (1 / max_ticks_per_sec)
+    double kS = 0.089;    // Static feedforward (overcomes friction)
+    double bangBangThreshold = 250.0; // Ticks/sec window to switch to PVS
 
-    double transferPower = 0.6;
-
-    int highVelocity = 1450;
+//    double transferPower = 0.6;
+    double transferPower = 0.65;
+//    int highVelocity = 1440;
+int highVelocity = 1425;
     int lowVelocity = 800;
 
     int targetVelocity = highVelocity;
@@ -137,7 +142,7 @@ public class BetterTeleOp extends OpMode {
             }
             flower = gamepad1.y;
 
-            transferPower = 0.6 * (12.35 / volts);
+            transferPower = 0.65 * (12.4 / volts);
 
             if (gamepad1.right_bumper) {
                 intake.setPower(1 * rev);
@@ -146,7 +151,7 @@ public class BetterTeleOp extends OpMode {
             } else if (gamepad1.left_bumper) {
                 transfer.setPower(transferPower);
                 gate.setPosition(0.5);
-                intake.setPower(0);
+                intake.setPower(1);
             } else {
                 intake.setPower(0);
                 transfer.setPower(0);
@@ -159,6 +164,20 @@ public class BetterTeleOp extends OpMode {
                 Macro.turnToHive(robotPose, follower);
                 //autoAIM works!!!
             }
+
+            if(gamepad1.dpadLeftWasPressed()){
+                highVelocity+= 10;
+            }
+            if(gamepad1.dpadRightWasPressed()){
+                    highVelocity-= 10;
+            }
+
+            if(gamepad1.dpadUpWasPressed()){
+                bangBangThreshold += 10;
+            }
+                if(gamepad1.dpadDownWasPressed()){
+                    bangBangThreshold -= 10;
+                }
 
             double rpm = (outtake.getVelocity() / 28) * 60;
 
