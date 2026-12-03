@@ -45,19 +45,19 @@ public class bangbang22 extends OpMode {
 
     public DcMotor intake;
     public VoltageSensor voltage;
-    public static double transferPower = 0.60;
+    public static double transferPower = 0.65;
     /**
      * Target velocity presets in encoder ticks per second.
      */
-    public static double highVelocity = 1440;
+    public static double highVelocity = 1420;
     double targetVelocity = highVelocity;
 
     public static double lowVelocity = 800;
     public static double kP = 0;   // Proportional gain (corrects small drops)
     public static double kV = 0; // Velocity feedforward (1 / max_ticks_per_sec)
     public static double kS = 0;    // Static feedforward (overcomes friction)
-    public static double bangBangThreshold = 175.0; // Ticks/sec window to switch to PVS
-    public static double voltageTest = 12.35;
+    public static double bangBangThreshold = 200.0; // Ticks/sec window to switch to PVS
+    public static double voltageTest = 12.4;
     /**
      * Currently active target velocity preset.
      */
@@ -124,11 +124,10 @@ public class bangbang22 extends OpMode {
 //            shooter.setPower(1.0);
 //        } else {
             // 2. PVS: Close to target, use smooth feedback + feedforward
-            double pTerm = kP * error;
-            double ffTerm = (kV * targetVelocity) + kS;
+
 
             // Clamp output between 0 and 1 so the motor never actively brakes
-            double power = Math.max(0.0, Math.min(1.0, pTerm + ffTerm));
+            double power = Math.max(0, (kV * targetVelocity) + (kP * error) + kS);
             shooter.setPower(power);
 //
 

@@ -25,7 +25,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "Comp1Auton")
+@Autonomous(name = "Comp2Auton")
 public class Comp2Auton extends OpMode {
 
     private Follower follower;

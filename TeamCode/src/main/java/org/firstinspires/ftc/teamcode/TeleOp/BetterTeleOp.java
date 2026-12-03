@@ -35,15 +35,20 @@ public class BetterTeleOp extends OpMode {
 //    double kV = 0.000327577967476; // Velocity feedforward (1 / max_ticks_per_sec)
 //    double kS = 0.087;    // Static feedforward (overcomes friction)
 //    double bangBangThreshold = 175.0; // Ticks/sec window to switch to PVS
-double kP = 0.0084;   // Proportional gain (corrects small drops)
-    double kV = 0.0003660015423; // Velocity feedforward (1 / max_ticks_per_sec)
-    double kS = 0.089;    // Static feedforward (overcomes friction)
+//double kP = 0.0084;   // Proportional gain (corrects small drops)
+//    double kV = 0.0003660015423; // Velocity feedforward (1 / max_ticks_per_sec)
+//    double kS = 0.089;    // Static feedforward (overcomes friction)
+//    double bangBangThreshold = 250.0; // Ticks/sec window to switch to PVS
+    double kP = 0.01;   // Proportional gain (corrects small drops)
+    double kV = 0.0003368055158553; // Velocity feedforward (1 / max_ticks_per_sec)
+    double kS = 0.087;    // Static feedforward (overcomes friction)
     double bangBangThreshold = 250.0; // Ticks/sec window to switch to PVS
 
 //    double transferPower = 0.6;
-    double transferPower = 0.65;
+
+    double transferPower = 0.64320678513;
 //    int highVelocity = 1440;
-int highVelocity = 1425;
+int highVelocity = 1420;
     int lowVelocity = 800;
 
     int targetVelocity = highVelocity;
@@ -98,16 +103,16 @@ int highVelocity = 1425;
             double currentVelocity = outtake.getVelocity();
             double error = targetVelocity - currentVelocity;
 
-            if (error > bangBangThreshold) {
-                // 1. BANG-BANG: Too slow, blast full power to spin up fast
-                outtake.setPower(1.0);
-            } else {
+//            if (error > bangBangThreshold) {
+//                // 1. BANG-BANG: Too slow, blast full power to spin up fast
+//                outtake.setPower(1.0);
+//            } else {
                 // 2. PVS: Close to target, use smooth feedback + feedforward
                 double pTerm = kP * error;
                 double ffTerm = (kV * targetVelocity) + kS;
 
                 // Clamp output between 0 and 1 so the motor never actively brakes
-                double power = (Math.max(0.0, Math.min(1.0, pTerm + ffTerm))) * (13.11 / volts);
+                double power = (Math.max(0.0, Math.min(1.0, pTerm + ffTerm))) * (12.38 / volts);
                 outtake.setPower(power);
     //       }
             if (gamepad1.right_trigger_pressed) {
@@ -142,7 +147,7 @@ int highVelocity = 1425;
             }
             flower = gamepad1.y;
 
-            transferPower = 0.65 * (12.4 / volts);
+            transferPower = 0.64320678513 * (12.38 / volts);
 
             if (gamepad1.right_bumper) {
                 intake.setPower(1 * rev);
@@ -194,4 +199,3 @@ int highVelocity = 1425;
             telemetry.update();
         }
     }
-}

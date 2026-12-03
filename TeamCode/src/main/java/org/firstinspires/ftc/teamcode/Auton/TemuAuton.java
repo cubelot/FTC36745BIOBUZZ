@@ -24,7 +24,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "Comp2Auton", group = "Autonomous")
+@Autonomous(name = "TemuAuton", group = "Autonomous")
 public class TemuAuton extends OpMode {
     //hi
 
