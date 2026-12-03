@@ -1,4 +1,7 @@
 package org.firstinspires.ftc.teamcode.TeleOp;
+import com.bylazar.configurables.annotations.Configurable;
+import com.bylazar.telemetry.PanelsTelemetry;
+import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.follower.ManualDrive;
@@ -16,6 +19,7 @@ import com.seattlesolvers.solverslib.pedroCommand.TurnToCommand;
 
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+@Configurable
 @TeleOp(name = "Mecanum TeleOp")
 public class BetterTeleOp extends OpMode {
     private Follower follower;
@@ -23,6 +27,7 @@ public class BetterTeleOp extends OpMode {
     DcMotor intake;
     DcMotor transfer;
     VoltageSensor voltage;
+    private TelemetryManager panelsTelemetry;
     Servo gate;
     Servo flower1;
     double mPower = 1;
@@ -39,17 +44,23 @@ public class BetterTeleOp extends OpMode {
 //    double kV = 0.0003660015423; // Velocity feedforward (1 / max_ticks_per_sec)
 //    double kS = 0.089;    // Static feedforward (overcomes friction)
 //    double bangBangThreshold = 250.0; // Ticks/sec window to switch to PVS
-    double kP = 0.01;   // Proportional gain (corrects small drops)
-    double kV = 0.0003368055158553; // Velocity feedforward (1 / max_ticks_per_sec)
-    double kS = 0.087;    // Static feedforward (overcomes friction)
-    double bangBangThreshold = 250.0; // Ticks/sec window to switch to PVS
+//    public static double kP = 0.01;   // Proportional gain (corrects small drops)
+//    public static double kV = 0.0003368055158553; // Velocity feedforward (1 / max_ticks_per_sec)
+//    public static double kS = 0.087;    // Static feedforward (overcomes friction)
+//    public static double bangBangThreshold = 100.0; // Ticks/sec window to switch to PVS
+//
+////    double transferPower = 0.6;
 
-//    double transferPower = 0.6;
+public static double kP = 0.005;   // Proportional gain (corrects small drops)
+    public static double kV = 0.0003286193985; // Velocity feedforward (1 / max_ticks_per_sec)
+    public static double kS = 0.066;    // Static feedforward (overcomes friction)
+    public static double bangBangThreshold = 100.0; // Ticks/sec window to switch to PVS
 
-    double transferPower = 0.64320678513;
+    //    double transferPower = 0.6;
+    double transferPower = 0.57;
 //    int highVelocity = 1440;
-int highVelocity = 1420;
-    int lowVelocity = 800;
+public int highVelocity = 1420;
+    public int lowVelocity = 0;
 
     int targetVelocity = highVelocity;
 
@@ -57,6 +68,7 @@ int highVelocity = 1420;
     @Override
     public void init() {
         follower = Constants.create(hardwareMap);
+        panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
         outtake = hardwareMap.get(DcMotorEx.class, "Outtake");
         intake = hardwareMap.get(DcMotor.class, "Intake");
         transfer = hardwareMap.get(DcMotor.class, "Transfer");
@@ -97,24 +109,25 @@ int highVelocity = 1420;
             }
             if (targetVelocity == 0) {
                 outtake.setPower(0);
-                return;
             }
             double volts = voltage.getVoltage();
             double currentVelocity = outtake.getVelocity();
             double error = targetVelocity - currentVelocity;
-
+            double power = 0;
 //            if (error > bangBangThreshold) {
 //                // 1. BANG-BANG: Too slow, blast full power to spin up fast
-//                outtake.setPower(1.0);
+//                power = 1;
+//                outtake.setPower(power);
 //            } else {
                 // 2. PVS: Close to target, use smooth feedback + feedforward
+
                 double pTerm = kP * error;
                 double ffTerm = (kV * targetVelocity) + kS;
 
                 // Clamp output between 0 and 1 so the motor never actively brakes
-                double power = (Math.max(0.0, Math.min(1.0, pTerm + ffTerm))) * (12.38 / volts);
+                power = (Math.max(0, (kV * targetVelocity) + (kP * error) + kS)) * (13.13/volts);
                 outtake.setPower(power);
-    //       }
+//           }
             if (gamepad1.right_trigger_pressed) {
                 mPower = 0.4;
             } else {
@@ -147,7 +160,7 @@ int highVelocity = 1420;
             }
             flower = gamepad1.y;
 
-            transferPower = 0.64320678513 * (12.38 / volts);
+            transferPower = 0.57 * (13.13 / volts);
 
             if (gamepad1.right_bumper) {
                 intake.setPower(1 * rev);
@@ -196,6 +209,19 @@ int highVelocity = 1420;
             telemetry.addData("target velocity", targetVelocity);
             telemetry.addData("outtake power", power);
             telemetry.addData("transfer power", transferPower);
+        panelsTelemetry.addData("Target Velocity", targetVelocity);
+        panelsTelemetry.addData("Current Velocity", currentVelocity);
+        panelsTelemetry.addData("Error", error);
+        panelsTelemetry.addData("Tuning P",  kP);
+        panelsTelemetry.addData("Tuning V",  kV);
+        panelsTelemetry.addData("Tuning S",  kS);
+        panelsTelemetry.addData("bangbang",  bangBangThreshold);
+
+        panelsTelemetry.addData("Transfer Power", transferPower);
+        panelsTelemetry.addData("transferpowterting with voltagecompesnation", transferPower * (13.13 / volts));
+        panelsTelemetry.addData("power", power );
+
+        panelsTelemetry.update();
             telemetry.update();
         }
     }
