@@ -51,10 +51,11 @@ public class reassureauton extends OpMode {
     private final Pose shootGardenControl1 = poseFactory.of(33, 21, 0);
     private final Pose flowerStart = poseFactory.of(58, 10, 270);
     private final Pose flower = poseFactory.of(24, 47, 180);
-    private final Pose collectFlower = poseFactory.of(13, 47, 180);
-    private final Pose shootFlowerStart = poseFactory.of(13, 47, 180);
+    private final Pose collectFlower = poseFactory.of(12.3, 47, 180);
+    private final Pose returnFlower = poseFactory.of(24, 47, 180);
+    private final Pose shootFlowerStart = poseFactory.of(24, 47, 180);
     private final Pose shootFlower = poseFactory.of(59.5, 132.5, 90);
-    private final Pose shootFlowerControl1 = poseFactory.of(14, 111, 0);
+    private final Pose shootFlowerControl1 = poseFactory.of(12, 120, 0);
     private final Pose shootFlowerControl2 = poseFactory.of(63, 106, 0);
     private final Pose park = poseFactory.of(16, 120, 90);
     private final Pose parkControl1 = poseFactory.of(54, 119, 0);
@@ -87,6 +88,10 @@ public class reassureauton extends OpMode {
 
     public Path collectFlower() {
         return Paths.line(flower, collectFlower).constant(collectFlower);
+    }
+
+    public Path returnFlower() {
+        return Paths.line(collectFlower, returnFlower).constant(returnFlower);
     }
 
     public Path shootFlower() {
@@ -133,22 +138,27 @@ public class reassureauton extends OpMode {
         schedule(
                 sequential(
                         rev(),
-                        waitMs(5000),
+                        waitMs(3000),
                         shoot(),
                         follow(follower, toGarden()),
                         intakeOn(),
                         follow(follower, collectGarden()),
-                        intakeOff(),
+                        waitMs(1000),
                         rev(),
                         follow(follower, shootGarden()),
-                        waitMs(500),
+                        intakeOff(),
+                        waitMs(750),
                         shoot(),
                         follow(follower, flower()),
                         lowerFlower(),
-                        waitMs(1000),
+                        intakeOn(),
+                        waitMs(800),
                         follow(follower, collectFlower()),
+                        waitMs(1000),
                         rev(),
+                        follow(follower, returnFlower()),
                         raiseFlower(),
+                        intakeOff(),
                         follow(follower, shootFlower()),
                         waitMs(500),
                         shoot(),
@@ -237,7 +247,7 @@ public class reassureauton extends OpMode {
                     gate.setPosition(0.5);
                 }),
 
-                waitMs(3000),
+                waitMs(1750),
 
                 instant(() -> {
                     targetVelocity = 0;
