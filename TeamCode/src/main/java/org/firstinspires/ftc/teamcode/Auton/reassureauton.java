@@ -36,24 +36,28 @@ public class reassureauton extends OpMode {
     private DcMotor transfer;
 
     private Servo gate;
+    private Servo flowerServo1;
 
     private VoltageSensor voltage;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     private final Pose start = poseFactory.of(58.5, 9, 270);
-
-    private final Pose path1 = poseFactory.of(27, 9, 180);
-    private final Pose path1Control1 = poseFactory.of(55, 24, 0);
-
-    private final Pose point2 = poseFactory.of(9.25, 9, 180);
-
-    private final Pose point3Start = poseFactory.of(9.25, 9, 180);
-    private final Pose point3 = poseFactory.of(58, 10, 270);
-    private final Pose point3Control1 = poseFactory.of(33, 21, 0);
-
-    private final Pose point4 = poseFactory.of(16, 95, 270);
-    private final Pose point4Control1 = poseFactory.of(16, 52, 0);
+    private final Pose toGarden = poseFactory.of(27, 9, 180);
+    private final Pose toGardenControl1 = poseFactory.of(55, 24, 0);
+    private final Pose collectGarden = poseFactory.of(9.25, 9, 180);
+    private final Pose shootGardenStart = poseFactory.of(9.25, 9, 180);
+    private final Pose shootGarden = poseFactory.of(58, 10, 270);
+    private final Pose shootGardenControl1 = poseFactory.of(33, 21, 0);
+    private final Pose flowerStart = poseFactory.of(58, 10, 270);
+    private final Pose flower = poseFactory.of(24, 47, 180);
+    private final Pose collectFlower = poseFactory.of(13, 47, 180);
+    private final Pose shootFlowerStart = poseFactory.of(13, 47, 180);
+    private final Pose shootFlower = poseFactory.of(59.5, 132.5, 90);
+    private final Pose shootFlowerControl1 = poseFactory.of(14, 111, 0);
+    private final Pose shootFlowerControl2 = poseFactory.of(63, 106, 0);
+    private final Pose park = poseFactory.of(16, 120, 90);
+    private final Pose parkControl1 = poseFactory.of(54, 119, 0);
 
     double kP = 0.005;
     double kV = 0.0003286193985;
@@ -65,21 +69,34 @@ public class reassureauton extends OpMode {
 
     private double targetVelocity = 0;
 
-    public Path path1() {
-        return Paths.curve(start, path1Control1, path1).linear(start, path1);
+    public Path toGarden() {
+        return Paths.curve(start, toGardenControl1, toGarden).linear(start, toGarden);
     }
 
-    public Path path2() {
-        return Paths.line(path1, point2).constant(point2);
+    public Path collectGarden() {
+        return Paths.line(toGarden, collectGarden).constant(collectGarden);
     }
 
-    public Path path3() {
-        return Paths.curve(point3Start, point3Control1, point3).linear(point3Start, point3);
+    public Path shootGarden() {
+        return Paths.curve(shootGardenStart, shootGardenControl1, shootGarden).linear(shootGardenStart, shootGarden);
     }
 
-    public Path path4() {
-        return Paths.curve(point3, point4Control1, point4).constant(point4);
+    public Path flower() {
+        return Paths.line(flowerStart, flower).linear(flowerStart, flower);
     }
+
+    public Path collectFlower() {
+        return Paths.line(flower, collectFlower).constant(collectFlower);
+    }
+
+    public Path shootFlower() {
+        return Paths.curve(shootFlowerStart, shootFlowerControl1, shootFlowerControl2, shootFlower).linear(shootFlowerStart, shootFlower);
+    }
+
+    public Path park() {
+        return Paths.curve(shootFlower, parkControl1, park).constant(park);
+    }
+
 
     @Override
     public void init() {
@@ -87,7 +104,7 @@ public class reassureauton extends OpMode {
         outtake = hardwareMap.get(DcMotorEx.class, "Outtake");
         intake = hardwareMap.get(DcMotor.class, "Intake");
         transfer = hardwareMap.get(DcMotor.class, "Transfer");
-
+        flowerServo1 = hardwareMap.get(Servo.class, "flower1");
         gate = hardwareMap.get(Servo.class, "gate");
 
         voltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
@@ -115,18 +132,27 @@ public class reassureauton extends OpMode {
 
         schedule(
                 sequential(
+                        rev(),
+                        waitMs(5000),
                         shoot(),
-                        follow(follower, path1()),
-
+                        follow(follower, toGarden()),
                         intakeOn(),
-                        follow(follower, path2()),
-
-                        waitMs(1000),
-                        follow(follower, path3()),
+                        follow(follower, collectGarden()),
                         intakeOff(),
+                        rev(),
+                        follow(follower, shootGarden()),
+                        waitMs(500),
                         shoot(),
-
-                        follow(follower, path4())
+                        follow(follower, flower()),
+                        lowerFlower(),
+                        waitMs(1000),
+                        follow(follower, collectFlower()),
+                        rev(),
+                        raiseFlower(),
+                        follow(follower, shootFlower()),
+                        waitMs(500),
+                        shoot(),
+                        follow(follower, park())
                 )
         );
     }
@@ -198,12 +224,13 @@ public class reassureauton extends OpMode {
 
     }
 
+    public Command rev(){
+        return sequential(
+                instant(() -> targetVelocity = highVelocity));
+    }
+
     public Command shoot() {
         return sequential(
-                instant(() -> targetVelocity = highVelocity),
-
-                waitMs(5000),
-
                 instant(() -> {
                     transfer.setPower(transferPower);
                     intake.setPower(1);
@@ -218,6 +245,17 @@ public class reassureauton extends OpMode {
                     intake.setPower(0);
                     gate.setPosition(0.9);
                 })
+        );
+    }
+    public Command lowerFlower(){
+        return sequential(
+                instant(() -> flowerServo1.setPosition(0.39))
+        );
+    }
+
+    public Command raiseFlower(){
+        return sequential(
+                instant(() -> flowerServo1.setPosition(1))
         );
     }
 }
