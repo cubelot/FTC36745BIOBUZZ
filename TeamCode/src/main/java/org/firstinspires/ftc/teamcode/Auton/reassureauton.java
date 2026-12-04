@@ -13,6 +13,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
@@ -30,7 +31,7 @@ public class reassureauton extends OpMode {
 
     private Follower follower;
 
-    private DcMotor outtake;
+    private DcMotorEx outtake;
     private DcMotor intake;
     private DcMotor transfer;
 
@@ -54,6 +55,15 @@ public class reassureauton extends OpMode {
     private final Pose point4 = poseFactory.of(16, 95, 270);
     private final Pose point4Control1 = poseFactory.of(16, 53, 0);
 
+    double kP = 0.005;
+    double kV = 0.0003286193985;
+    double kS = 0.066;
+    static double bangBangThreshold = 100.0;
+
+    static double OUTTAKE_TARGET_VELOCITY = 1420;
+
+    private double outtakeTargetVelocity = 0;
+
     public Path path1() {
         return Paths.curve(start, path1Control1, path1).linear(start, path1);
     }
@@ -73,7 +83,7 @@ public class reassureauton extends OpMode {
     @Override
     public void init() {
 
-        outtake = hardwareMap.get(DcMotor.class, "Outtake");
+        outtake = hardwareMap.get(DcMotorEx.class, "Outtake");
         intake = hardwareMap.get(DcMotor.class, "Intake");
         transfer = hardwareMap.get(DcMotor.class, "Transfer");
 
@@ -84,6 +94,10 @@ public class reassureauton extends OpMode {
         outtake.setDirection(DcMotor.Direction.FORWARD);
         intake.setDirection(DcMotor.Direction.FORWARD);
         transfer.setDirection(DcMotor.Direction.FORWARD);
+
+        outtake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        outtake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+
 
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         outtake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -101,19 +115,15 @@ public class reassureauton extends OpMode {
         schedule(
                 sequential(
 
-                        // start -> toward intake line
                         follow(follower, path1()),
 
-                        // sweep into the corner with the intake running
                         intakeOn(),
                         follow(follower, path2()),
                         intakeOff(),
 
-                        // corner -> shooting spot, then shoot
                         follow(follower, path3()),
                         shoot(),
 
-                        // shooting spot -> final position
                         follow(follower, path4())
                 )
         );
@@ -123,8 +133,11 @@ public class reassureauton extends OpMode {
     public void loop() {
         follower.update();
         Scheduler.execute();
+        updateOuttake();
 
         telemetry.addData("Voltage", voltage.getVoltage());
+        telemetry.addData("Outtake target (ticks/s)", outtakeTargetVelocity);
+        telemetry.addData("Outtake velocity (ticks/s)", outtake.getVelocity());
         telemetry.update();
     }
 
@@ -132,11 +145,32 @@ public class reassureauton extends OpMode {
     public void stop() {
         Scheduler.reset();
 
+        outtakeTargetVelocity = 0;
         if (outtake != null) outtake.setPower(0);
         if (intake != null) intake.setPower(0);
         if (transfer != null) transfer.setPower(0);
 
         OpModeStorage.autonomousEndPose = follower.pose();
+    }
+
+    private void updateOuttake() {
+        if (outtakeTargetVelocity <= 0) {
+            outtake.setPower(0);
+            return;
+        }
+
+        double error = outtakeTargetVelocity - outtake.getVelocity();
+        double power;
+
+        if (error > bangBangThreshold) {
+            power = 1.0;
+        } else if (error < -bangBangThreshold) {
+            power = 0.0;
+        } else {
+            power = kS + kV * outtakeTargetVelocity + kP * error;
+        }
+
+        outtake.setPower(Math.max(0, Math.min(1, power)));
     }
 
     public Command intakeOn() {
@@ -149,7 +183,7 @@ public class reassureauton extends OpMode {
 
     public Command shoot() {
         return sequential(
-                instant(() -> outtake.setPower(0.69)),
+                instant(() -> outtakeTargetVelocity = OUTTAKE_TARGET_VELOCITY),
 
                 waitMs(5000),
 
@@ -162,7 +196,7 @@ public class reassureauton extends OpMode {
                 waitMs(3000),
 
                 instant(() -> {
-                    outtake.setPower(0);
+                    outtakeTargetVelocity = 0;
                     transfer.setPower(0);
                     intake.setPower(0);
                     gate.setPosition(0.5);
