@@ -51,7 +51,7 @@ public class reassureauton extends OpMode {
     private final Pose shootGardenControl1 = poseFactory.of(33, 21, 0);
     private final Pose flowerStart = poseFactory.of(58, 10, 270);
     private final Pose flower = poseFactory.of(24, 47, 180);
-    private final Pose collectFlower = poseFactory.of(12.3, 47, 180);
+    private final Pose collectFlower = poseFactory.of(12.35, 47, 180);
     private final Pose returnFlower = poseFactory.of(24, 47, 180);
     private final Pose shootFlowerStart = poseFactory.of(24, 47, 180);
     private final Pose shootFlower = poseFactory.of(59.5, 132.5, 90);
@@ -154,7 +154,7 @@ public class reassureauton extends OpMode {
                         intakeOn(),
                         waitMs(800),
                         follow(follower, collectFlower()),
-                        waitMs(1000),
+                        waitMs(1250),
                         rev(),
                         follow(follower, returnFlower()),
                         raiseFlower(),
