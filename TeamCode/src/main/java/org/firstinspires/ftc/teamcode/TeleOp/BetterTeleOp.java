@@ -152,7 +152,7 @@ public int highVelocity = 1420;
 
             if (flowerToggle) {
 //
-                flower1.setPosition(0.4);
+                flower1.setPosition(0.39);
 
 
             } else {

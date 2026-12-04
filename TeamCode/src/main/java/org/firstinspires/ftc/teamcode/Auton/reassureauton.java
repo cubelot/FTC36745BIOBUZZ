@@ -41,28 +41,29 @@ public class reassureauton extends OpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(58, 9.1, 270);
+    private final Pose start = poseFactory.of(58.5, 9, 270);
 
-    private final Pose path1 = poseFactory.of(26, 9.5, 180);
-    private final Pose path1Control1 = poseFactory.of(56, 24, 0);
+    private final Pose path1 = poseFactory.of(27, 9, 180);
+    private final Pose path1Control1 = poseFactory.of(55, 24, 0);
 
-    private final Pose point2 = poseFactory.of(9.5, 9.5, 180);
+    private final Pose point2 = poseFactory.of(9.25, 9, 180);
 
-    private final Pose point3Start = poseFactory.of(9.5, 9.5, 180);
+    private final Pose point3Start = poseFactory.of(9.25, 9, 180);
     private final Pose point3 = poseFactory.of(58, 10, 270);
-    private final Pose point3Control1 = poseFactory.of(34, 21, 0);
+    private final Pose point3Control1 = poseFactory.of(33, 21, 0);
 
     private final Pose point4 = poseFactory.of(16, 95, 270);
-    private final Pose point4Control1 = poseFactory.of(16, 53, 0);
+    private final Pose point4Control1 = poseFactory.of(16, 52, 0);
 
     double kP = 0.005;
     double kV = 0.0003286193985;
     double kS = 0.066;
     static double bangBangThreshold = 100.0;
 
-    static double OUTTAKE_TARGET_VELOCITY = 1420;
+    static double highVelocity = 1420;
+    static double transferPower = 0.57;
 
-    private double outtakeTargetVelocity = 0;
+    private double targetVelocity = 0;
 
     public Path path1() {
         return Paths.curve(start, path1Control1, path1).linear(start, path1);
@@ -114,14 +115,15 @@ public class reassureauton extends OpMode {
 
         schedule(
                 sequential(
-
+                        shoot(),
                         follow(follower, path1()),
 
                         intakeOn(),
                         follow(follower, path2()),
-                        intakeOff(),
 
+                        waitMs(1000),
                         follow(follower, path3()),
+                        intakeOff(),
                         shoot(),
 
                         follow(follower, path4())
@@ -132,11 +134,38 @@ public class reassureauton extends OpMode {
     @Override
     public void loop() {
         follower.update();
+
+        double volts = voltage.getVoltage();
+        transferPower = 0.57 * (13.13 / volts);
+        if (targetVelocity == 0) {
+            outtake.setPower(0);
+        }
+
+        double currentVelocity = outtake.getVelocity();
+        double error = targetVelocity - currentVelocity;
+        double power = 0;
+//            if (error > bangBangThreshold) {
+//                // 1. BANG-BANG: Too slow, blast full power to spin up fast
+//                power = 1;
+//                outtake.setPower(power);
+//            } else {
+        // 2. PVS: Close to target, use smooth feedback + feedforward
+
+        double pTerm = kP * error;
+        double ffTerm = (kV * targetVelocity) + kS;
+
+        // Clamp output between 0 and 1 so the motor never actively brakes
+        power = (Math.max(0, (kV * targetVelocity) + (kP * error) + kS)) * (13.13/volts);
+
+        outtake.setPower(power);
+        if (targetVelocity == 0) {
+            outtake.setPower(0);
+        }
         Scheduler.execute();
-        updateOuttake();
+
 
         telemetry.addData("Voltage", voltage.getVoltage());
-        telemetry.addData("Outtake target (ticks/s)", outtakeTargetVelocity);
+        telemetry.addData("Outtake target (ticks/s)", targetVelocity);
         telemetry.addData("Outtake velocity (ticks/s)", outtake.getVelocity());
         telemetry.update();
     }
@@ -145,7 +174,7 @@ public class reassureauton extends OpMode {
     public void stop() {
         Scheduler.reset();
 
-        outtakeTargetVelocity = 0;
+        targetVelocity = 0;
         if (outtake != null) outtake.setPower(0);
         if (intake != null) intake.setPower(0);
         if (transfer != null) transfer.setPower(0);
@@ -153,53 +182,41 @@ public class reassureauton extends OpMode {
         OpModeStorage.autonomousEndPose = follower.pose();
     }
 
-    private void updateOuttake() {
-        if (outtakeTargetVelocity <= 0) {
-            outtake.setPower(0);
-            return;
-        }
-
-        double error = outtakeTargetVelocity - outtake.getVelocity();
-        double power;
-
-        if (error > bangBangThreshold) {
-            power = 1.0;
-        } else if (error < -bangBangThreshold) {
-            power = 0.0;
-        } else {
-            power = kS + kV * outtakeTargetVelocity + kP * error;
-        }
-
-        outtake.setPower(Math.max(0, Math.min(1, power)));
-    }
 
     public Command intakeOn() {
-        return instant(() -> intake.setPower(1));
-    }
+        return sequential(
+                instant(() -> intake.setPower(1)),
+                instant(() -> transfer.setPower(0.5))
+        );
 
+    }
     public Command intakeOff() {
-        return instant(() -> intake.setPower(0));
+        return sequential(
+                instant(() -> intake.setPower(0)),
+                instant(() -> transfer.setPower(0))
+        );
+
     }
 
     public Command shoot() {
         return sequential(
-                instant(() -> outtakeTargetVelocity = OUTTAKE_TARGET_VELOCITY),
+                instant(() -> targetVelocity = highVelocity),
 
                 waitMs(5000),
 
                 instant(() -> {
-                    transfer.setPower(0.5);
+                    transfer.setPower(transferPower);
                     intake.setPower(1);
-                    gate.setPosition(0.2);
+                    gate.setPosition(0.5);
                 }),
 
                 waitMs(3000),
 
                 instant(() -> {
-                    outtakeTargetVelocity = 0;
+                    targetVelocity = 0;
                     transfer.setPower(0);
                     intake.setPower(0);
-                    gate.setPosition(0.5);
+                    gate.setPosition(0.9);
                 })
         );
     }

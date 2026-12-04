@@ -58,16 +58,16 @@ public class TemuAuton extends OpMode {
 
     private final Pose park = poseFactory.of(10, 120, 90);
     private final Pose parkControl1 = poseFactory.of(50, 110, 0);
-    double kP = 0.0035;   // Proportional gain (corrects small drops)
-    double kV = 0.000327577967476; // Velocity feedforward (1 / max_ticks_per_sec)
-    double kS = 0.087;    // Static feedforward (overcomes friction)
-    double bangBangThreshold = 175.0; // Ticks/sec window to switch to PVS
+    double kP = 0.005;
+    double kV = 0.0003286193985;
+    double kS = 0.066;
 
-    int highVelocity = 1440;
-    int lowVelocity = 800;
+    int highVelocity = 1420;
+    int lowVelocity = 0;
 
     int targetVelocity = highVelocity;
 
+    double transferPower = 0.57;
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
@@ -99,7 +99,8 @@ public class TemuAuton extends OpMode {
         intake = hardwareMap.get(DcMotor.class, "Intake");
         transfer = hardwareMap.get(DcMotor.class, "Transfer");
 
-
+        outtake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        outtake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         flowerServo1 = hardwareMap.get(Servo.class, "flower1");
 
 
@@ -122,33 +123,32 @@ public class TemuAuton extends OpMode {
     @Override
     public void loop(){
         follower.update();
-        Scheduler.execute();
 
-
-
-
+        double volts = voltage.getVoltage();
+        transferPower = 0.57 * (13.13 / volts);
         if (targetVelocity == 0) {
             outtake.setPower(0);
-            return;
         }
-        double volts = voltage.getVoltage();
+
         double currentVelocity = outtake.getVelocity();
         double error = targetVelocity - currentVelocity;
         double power = 0;
-        if (error > bangBangThreshold) {
-            // 1. BANG-BANG: Too slow, blast full power to spin up fast
-            power = 1;
-            outtake.setPower(power);
-        } else {
-            // 2. PVS: Close to target, use smooth feedback + feedforward
-            double pTerm = kP * error;
-            double ffTerm = (kV * targetVelocity) + kS;
+//            if (error > bangBangThreshold) {
+//                // 1. BANG-BANG: Too slow, blast full power to spin up fast
+//                power = 1;
+//                outtake.setPower(power);
+//            } else {
+        // 2. PVS: Close to target, use smooth feedback + feedforward
 
-            // Clamp output between 0 and 1 so the motor never actively brakes
-            power = (Math.max(0.0, Math.min(1.0, pTerm + ffTerm))) * (13.11 / volts);
-            outtake.setPower(power);
-            //       }
+
+        // Clamp output between 0 and 1 so the motor never actively brakes
+        power = (Math.max(0, (kV * targetVelocity) + (kP * error) + kS)) * (13.13/volts);
+
+        outtake.setPower(power);
+        if (targetVelocity == 0) {
+            outtake.setPower(0);
         }
+        Scheduler.execute();
 
         if (follower.currentPath() != null) {
             telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
@@ -179,17 +179,17 @@ public class TemuAuton extends OpMode {
     public Command shoot() {
         return sequential(
                 instant(() -> targetVelocity = highVelocity),
-                instant(() -> intake.setPower(1)),
-                waitMs(2000),
+                waitMs(3000),
                 instant(() -> {
-                    transfer.setPower(0.6 * (12.35/voltage.getVoltage()));
-                    intake.setPower(0);
+                    transfer.setPower(transferPower);
+                    intake.setPower(1);
                     gate.setPosition(0.5);
                 }),
                 waitMs(2000),
                 instant(() -> targetVelocity = lowVelocity),
                 instant(() -> {
                     transfer.setPower(0);
+                    intake.setPower(0);
                     gate.setPosition(0.9);
                 })
 
@@ -212,15 +212,15 @@ public class TemuAuton extends OpMode {
 
     public Command lowerFlower(){
         return sequential(
-                instant(() -> flowerServo1.setPosition(0.4)),
-                waitMs(750)
+                instant(() -> flowerServo1.setPosition(0.39)),
+                waitMs(1000)
         );
     }
 
     public Command raiseFlower(){
         return sequential(
                 instant(() -> flowerServo1.setPosition(1)),
-                waitMs(500)
+                waitMs(1000)
         );
     }
 
