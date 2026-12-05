@@ -23,6 +23,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
@@ -163,7 +164,10 @@ public class reassureauton extends OpMode {
                         follow(follower, shootFlower()),
                         waitMs(500),
                         shoot(),
-                        follow(follower, park())
+                        parallel(
+                        follow(follower, park()),
+                        intakeOuttake()
+                        )
                 )
         );
     }
@@ -225,8 +229,11 @@ public class reassureauton extends OpMode {
                 instant(() -> intake.setPower(1)),
                 instant(() -> transfer.setPower(0.5))
         );
-
     }
+    public Command intakeOuttake() {
+        return instant(() -> intake.setPower(-1));
+        }
+
     public Command intakeOff() {
         return sequential(
                 instant(() -> intake.setPower(0)),
