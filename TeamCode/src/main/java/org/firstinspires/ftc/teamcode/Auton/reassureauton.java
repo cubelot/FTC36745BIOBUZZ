@@ -149,6 +149,7 @@ public class reassureauton extends OpMode {
                         rev(),
                         follow(follower, shootGarden()),
                         intakeOff(),
+                        intakeReverse(),
                         waitMs(750),
                         shoot(),
                         follow(follower, flower()),
@@ -161,6 +162,7 @@ public class reassureauton extends OpMode {
                         follow(follower, returnFlower()),
                         raiseFlower(),
                         intakeOff(),
+                        intakeReverse(),
                         follow(follower, shootFlower()),
                         waitMs(500),
                         shoot(),
@@ -276,4 +278,8 @@ public class reassureauton extends OpMode {
                 instant(() -> flowerServo1.setPosition(1))
         );
     }
+    public Command intakeReverse() {
+        return instant(() -> intake.setPower(-1));
+    }
+
 }

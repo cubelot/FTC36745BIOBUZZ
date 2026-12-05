@@ -20,7 +20,7 @@ import com.seattlesolvers.solverslib.pedroCommand.TurnToCommand;
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 @Configurable
-@TeleOp(name = "Mecanum TeleOp")
+@TeleOp(name = "Mecanum TeleOpP2P2")
 public class BetterTeleOp extends OpMode {
     private Follower follower;
     DcMotorEx outtake;
