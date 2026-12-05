@@ -13,9 +13,9 @@ public class Macro {
         //krish fait cette projet
         double targetHeading = 0;
         if(currentPose.y() > 72) {
-            targetHeading = Math.PI + Math.atan2(88 - currentPose.y(), 58 - currentPose.x());
+            targetHeading = Math.PI + Math.atan2(86 - currentPose.y(), 58 - currentPose.x());
         } else if (currentPose.y() <  72) {
-            targetHeading = Math.PI + Math.atan2(58 - currentPose.y(), 58 - currentPose.x());
+            targetHeading = Math.PI + Math.atan2(60 - currentPose.y(), 58 - currentPose.x());
         }
         Pose turnPose = new Pose(currentPose.x(), currentPose.y(), targetHeading);
         follower.hold(turnPose);
