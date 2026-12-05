@@ -1,8 +1,12 @@
 package org.firstinspires.ftc.teamcode.Auton;
 
+import static com.pedropathing.api.Paths.curve;
+import static com.pedropathing.api.Paths.line;
+
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -52,6 +56,13 @@ public class KrishAuton extends OpMode {
     private final Pose park = new Pose(12, 120, 180);
     //for park
     private final Pose cp6 = new Pose(15, 90);
+
+    public final Path shootToFlower() {return curve(startPose, cp1, flower1).linear(startPose.heading(), flower1.heading());}
+    public final Path flowerToShoot2() {return curve(flower1, cp2, shoot2).constant(shoot2);}
+    public final Path shoot2ToFlower2() {return curve(shoot2, cp3, flower2).linear(shoot2.heading(), flower2.heading());}
+    public final Path flowerPickup() {return line(flower2, flower2Pickup).constant(flower2Pickup.heading());}
+    public final Path flower2toShoot3() {return curve(flower2Pickup, cp4, cp5, shoot2).linear(flower2Pickup.heading(), shoot2.heading());}
+    public final Path park() {return curve(shoot2, cp6, park).linear(shoot2.heading(), park.heading());}
 
 
 

@@ -12,9 +12,10 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 @Configurable
-@TeleOp(name = "Undershooter Tuner (Anti-Drop)", group = "Tuning")
+@TeleOp(name = "Undershooter Tuner (Smooth)", group = "Tuning")
 public class bangBangVoltage extends OpMode {
-    //what ai thinks can help increase accuracy
+    //MUST TEST
+    //USES CURRENT VALUES
 
     public DcMotorEx shooter;
     public DcMotor transfer;
@@ -22,23 +23,26 @@ public class bangBangVoltage extends OpMode {
     public VoltageSensor voltage;
     private TelemetryManager panelsTelemetry;
 
+    // Your Day 2 tuned values
     public static double highVelocity = 1425.0;
     public static double lowVelocity = 800.0;
-    public static double kP = 0.0084;
+    public static double kP = 0.0080;
     public static double kV = 0.0003660015423;
     public static double kS = 0.089;
 
-    public static double bangBangThreshold = 60.0;  // Aggressive: slam 100% power on any dip > 60 ticks/s
-    public static double readyEnterTol = 12.0;      // Must reach within 12 ticks/s to start feeding
-    public static double readyExitTol = 35.0;       // Immediately cut transfer if wheel drops > 35 ticks/s
-    public static double postShotDelayMs = 140.0;
-    public static double transferPower = 0.50;
+    // Smooth, non-stalling settings
+    public static double filterAlpha = 0.35;      // Smooths raw encoder noise (0.2 = smoother, 1.0 = raw)
+    public static double readyTolerance = 30.0;   // Forgiving ±30 ticks/s window so transfer never stalls
+    public static double shotDropThreshold = 45.0;// Triggers brief pause when a ball actually hits the wheel
+    public static double minShotGapMs = 110.0;    // Spacing delay between balls
+
+    public static double transferPower = 0.55;
     public static double nominalVoltage = 12.4;
 
     private boolean isHighTarget = true;
-    private boolean wheelWasReady = false;
-    private boolean shotInProgress = false;
-    private final ElapsedTime recoveryTimer = new ElapsedTime();
+    private double filteredVelocity = 0.0;
+    private boolean inRecovery = false;
+    private final ElapsedTime shotTimer = new ElapsedTime();
 
     double[] stepSizes = {10.0, 1.0, 0.1, 0.01, 0.001, 0.0001, 0.00001, 0.000001};
     public static int stepIndex = 4;
@@ -66,15 +70,16 @@ public class bangBangVoltage extends OpMode {
 
         double volts = voltage.getVoltage();
         double voltageScale = nominalVoltage / volts;
-        double currentVelocity = shooter.getVelocity();
-        double error = targetVelocity - currentVelocity;
 
+        // 1. Low-pass filter removes single-tick encoder jitter
+        double rawVelocity = shooter.getVelocity();
+        filteredVelocity = (filterAlpha * rawVelocity) + ((1.0 - filterAlpha) * filteredVelocity);
+        double error = targetVelocity - filteredVelocity;
+
+        // 2. Pure Feedforward + P (No bang-bang = no upward overshoot spikes)
         double power;
         if (targetVelocity <= 0) {
             power = 0.0;
-        } else if (error > bangBangThreshold) {
-            // Ball just hit the wheel -> 100% power immediately
-            power = 1.0;
         } else {
             double rawPower = (kV * targetVelocity) + (kP * error) + kS;
             power = rawPower * voltageScale;
@@ -82,35 +87,28 @@ public class bangBangVoltage extends OpMode {
         power = Math.max(0.0, Math.min(1.0, power));
         shooter.setPower(power);
 
-        if (Math.abs(error) <= readyEnterTol && targetVelocity > 0) {
-            wheelWasReady = true;
-        } else if (error > readyExitTol) {
-            if (wheelWasReady && !shotInProgress) {
-                shotInProgress = true;
-                recoveryTimer.reset();
-            }
-            wheelWasReady = false;
+        // 3. Forgiving shot-spacing logic
+        if (!inRecovery && error > shotDropThreshold && targetVelocity > 0) {
+            inRecovery = true;
+            shotTimer.reset();
         }
 
-        if (shotInProgress && recoveryTimer.milliseconds() >= postShotDelayMs && Math.abs(error) <= readyEnterTol) {
-            shotInProgress = false;
+        if (inRecovery && shotTimer.milliseconds() >= minShotGapMs && Math.abs(error) <= readyTolerance) {
+            inRecovery = false;
         }
 
-        boolean safeToFeed = wheelWasReady && !shotInProgress && (targetVelocity > 0);
+        boolean safeToFeed = !inRecovery && (Math.abs(error) <= readyTolerance) && (targetVelocity > 0);
 
         if (gamepad1.right_bumper) {
-            if (safeToFeed) {
-                transfer.setPower(transferPower * voltageScale);
-            } else {
-                transfer.setPower(0.0);
-            }
+            transfer.setPower(safeToFeed ? (transferPower * voltageScale) : 0.0);
         } else {
             transfer.setPower(0.0);
-            shotInProgress = false;
+            inRecovery = false;
         }
 
         intake.setPower(gamepad1.left_bumper ? 1.0 : 0.0);
 
+        // 4. Live Gamepad Tuning
         if (gamepad1.bWasPressed()) {
             stepIndex = (stepIndex + 1) % stepSizes.length;
         }
@@ -124,13 +122,15 @@ public class bangBangVoltage extends OpMode {
         if (gamepad1.xWasPressed())         kP -= step;
         if (gamepad1.rightTriggerWasPressed()) highVelocity += step;
         if (gamepad1.leftTriggerWasPressed())  highVelocity -= step;
+
+        // 5. Panels & Driver Station Telemetry
         panelsTelemetry.debug("Target Velocity", targetVelocity);
-        panelsTelemetry.debug("Current Velocity", currentVelocity);
-        panelsTelemetry.debug("Error", error);
-        panelsTelemetry.debug("Safe To Feed", safeToFeed ? 1500 : 0); // Easy to see on velocity graph
+        panelsTelemetry.debug("Filtered Velocity", filteredVelocity);
+        panelsTelemetry.debug("Raw Velocity", rawVelocity);
+        panelsTelemetry.debug("Safe To Feed", safeToFeed ? 1500 : 0);
         panelsTelemetry.update(telemetry);
 
-        telemetry.addData("Target / Current", "%.1f / %.1f (Err: %.1f)", targetVelocity, currentVelocity, error);
+        telemetry.addData("Target / Filtered", "%.1f / %.1f (Err: %.1f)", targetVelocity, filteredVelocity, error);
         telemetry.addData("SAFE TO FEED", safeToFeed ? "YES" : "RECOVERING...");
         telemetry.addData("kP | kV | kS", "%.5f | %.8f | %.4f", kP, kV, kS);
         telemetry.addData("Step (B)", "%.6f | Volt: %.2fV", step, volts);
