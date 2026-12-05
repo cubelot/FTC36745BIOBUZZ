@@ -58,7 +58,7 @@ public class reassureauton extends OpMode {
     private final Pose shootFlower = poseFactory.of(59.5, 132.5, 90);
     private final Pose shootFlowerControl1 = poseFactory.of(12, 120, 0);
     private final Pose shootFlowerControl2 = poseFactory.of(63, 106, 0);
-    private final Pose park = poseFactory.of(16, 120, 90);
+    private final Pose park = poseFactory.of(12, 120, 90);
     private final Pose parkControl1 = poseFactory.of(54, 119, 0);
 
     double kP = 0.005;
