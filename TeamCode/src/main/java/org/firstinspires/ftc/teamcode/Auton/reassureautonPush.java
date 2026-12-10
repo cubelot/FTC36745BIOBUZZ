@@ -42,22 +42,22 @@ public class reassureautonPush extends OpMode {
     private final Pose start = poseFactory.of(58.5, 9, 270);
     private final Pose toGarden = poseFactory.of(27, 9, 180);
     private final Pose toGardenControl1 = poseFactory.of(55, 24, 0);
-    private final Pose collectGarden = poseFactory.of(9.25, 9, 180);
-    private final Pose shootGardenStart = poseFactory.of(9.25, 9, 180);
+    private final Pose collectGarden = poseFactory.of(9.5, 9, 180);
+    private final Pose shootGardenStart = poseFactory.of(9.5, 9, 180);
     private final Pose shootGarden = poseFactory.of(58.5, 9.5, 270);
     private final Pose shootGardenControl1 = poseFactory.of(33, 21, 0);
     private final Pose flowerStart = poseFactory.of(58.5, 9.5, 270);
     private final Pose flower = poseFactory.of(24, 47, 180);
-    private final Pose collectFlower = poseFactory.of(12.35, 47, 180);
+    private final Pose collectFlower = poseFactory.of(12.5, 47, 180);
     private final Pose returnFlower = poseFactory.of(24, 47, 180);
-    private final Pose shootFlower = poseFactory.of(59.5, 132.5, 90);
+    private final Pose shootFlower = poseFactory.of(61, 132.5, 90);
     private final Pose shootFlowerControl1 = poseFactory.of(74, -5, 0);
-    private final Pose shootFlowerControl2 = poseFactory.of(57, 72, 0);
-    private final Pose back = poseFactory.of(12, 60, 90);
+    private final Pose shootFlowerControl2 = poseFactory.of(60, 72, 0);
+    private final Pose back = poseFactory.of(13.5, 60, 90);
     private final Pose backControl1 = poseFactory.of(40, 85, 0);
     private final Pose backControl2 = poseFactory.of(10, 130, 0);
     private final Pose backControl3 = poseFactory.of(55, 60, 0);
-    private final Pose push = poseFactory.of(12, 94, 90);
+    private final Pose push = poseFactory.of(13.5, 95.5, 90);
 
     double kP = 0.005;
     double kV = 0.0003286193985;
@@ -141,7 +141,7 @@ public class reassureautonPush extends OpMode {
         schedule(
                 sequential(
                         rev(),
-                        waitMs(2500),
+                        waitMs(2000),
                         shoot(),
                         follow(follower, toGarden()),
                         intakeOn(),
@@ -150,9 +150,9 @@ public class reassureautonPush extends OpMode {
                         rev(),
                         follow(follower, shootGarden()),
                         intakeOff(),
-                        intakeReverse(),
                         waitMs(500),
                         shoot(),
+                        intakeReverse(),
                         follow(follower, flower()),
                         lowerFlower(),
                         waitMs(800),
@@ -163,10 +163,12 @@ public class reassureautonPush extends OpMode {
                         follow(follower, returnFlower()),
                         raiseFlower(),
                         intakeOff(),
-                        intakeReverse(),
                         follow(follower, shootFlower()),
+                        intakeOn(),
                         waitMs(500),
+                        intakeOff(),
                         shoot(),
+                        intakeReverse(),
                         follow(follower, back()),
                         follow(follower, push())
                 )
@@ -255,7 +257,7 @@ public class reassureautonPush extends OpMode {
                     gate.setPosition(0.5);
                 }),
 
-                waitMs(1750),
+                waitMs(1800),
 
                 instant(() -> {
                     targetVelocity = 0;
@@ -273,7 +275,7 @@ public class reassureautonPush extends OpMode {
 
     public Command raiseFlower(){
         return sequential(
-                instant(() -> flowerServo1.setPosition(1))
+                instant(() -> flowerServo1.setPosition(0.9))
         );
     }
 }

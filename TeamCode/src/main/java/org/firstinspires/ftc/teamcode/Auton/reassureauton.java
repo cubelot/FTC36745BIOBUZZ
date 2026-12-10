@@ -47,16 +47,16 @@ public class reassureauton extends OpMode {
     private final Pose start = poseFactory.of(58.5, 9, 270);
     private final Pose toGarden = poseFactory.of(27, 9, 180);
     private final Pose toGardenControl1 = poseFactory.of(55, 24, 0);
-    private final Pose collectGarden = poseFactory.of(9.25, 9, 180);
+    private final Pose collectGarden = poseFactory.of(9.75, 9, 180);
     private final Pose shootGardenStart = poseFactory.of(9.25, 9, 180);
     private final Pose shootGarden = poseFactory.of(58, 10, 270);
     private final Pose shootGardenControl1 = poseFactory.of(33, 21, 0);
     private final Pose flowerStart = poseFactory.of(58, 10, 270);
     private final Pose flower = poseFactory.of(24, 47, 180);
-    private final Pose collectFlower = poseFactory.of(12.35, 47, 180);
+    private final Pose collectFlower = poseFactory.of(12.5, 47, 180);
     private final Pose returnFlower = poseFactory.of(24, 47, 180);
     private final Pose shootFlowerStart = poseFactory.of(24, 47, 180);
-    private final Pose shootFlower = poseFactory.of(59.5, 132.5, 90);
+    private final Pose shootFlower = poseFactory.of(60.5, 132.5, 90);
     private final Pose shootFlowerControl1 = poseFactory.of(12, 120, 0);
     private final Pose shootFlowerControl2 = poseFactory.of(63, 106, 0);
     private final Pose park = poseFactory.of(12, 120, 90);
@@ -275,7 +275,7 @@ public class reassureauton extends OpMode {
 
     public Command raiseFlower(){
         return sequential(
-                instant(() -> flowerServo1.setPosition(1))
+                instant(() -> flowerServo1.setPosition(0.9))
         );
     }
     public Command intakeReverse() {

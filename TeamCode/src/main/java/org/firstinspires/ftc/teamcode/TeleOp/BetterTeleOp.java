@@ -156,7 +156,7 @@ public int highVelocity = 1420;
 
 
             } else {
-                flower1.setPosition(1);
+                flower1.setPosition(0.9);
             }
             flower = gamepad1.y;
 
@@ -184,18 +184,11 @@ public int highVelocity = 1420;
             }
 
             if(gamepad1.dpadLeftWasPressed()){
-                highVelocity+= 10;
-            }
-            if(gamepad1.dpadRightWasPressed()){
-                    highVelocity-= 10;
+                Pose cornerPose = new Pose (8.75, 132.25, Math.toRadians(0));
+
+                follower.setPose(cornerPose);
             }
 
-            if(gamepad1.dpadUpWasPressed()){
-                bangBangThreshold += 10;
-            }
-                if(gamepad1.dpadDownWasPressed()){
-                    bangBangThreshold -= 10;
-                }
 
             double rpm = (outtake.getVelocity() / 28) * 60;
 
