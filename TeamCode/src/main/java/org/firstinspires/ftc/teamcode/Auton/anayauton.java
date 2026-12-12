@@ -36,7 +36,7 @@ public class anayauton extends OpMode {
     private Follower follower;
     private final PoseFactory p = PoseFactory.degrees();
     private final ElapsedTime shootTime = new ElapsedTime();
-    private DcMotor outtake;
+    private DcMotorEx outtake;
     private DcMotor intake;
     private DcMotor transfer;
 
@@ -122,7 +122,7 @@ public class anayauton extends OpMode {
 
 
 
-        outtake = hardwareMap.get(DcMotor.class, "Outtake");
+        outtake = hardwareMap.get(DcMotorEx.class, "Outtake");
         intake = hardwareMap.get(DcMotor.class, "Intake");
         transfer = hardwareMap.get(DcMotor.class, "Transfer");
 
@@ -146,6 +146,9 @@ public class anayauton extends OpMode {
 
 
 
+
+        intake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        outtake.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         outtake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -226,6 +229,8 @@ public class anayauton extends OpMode {
 
 
         telemetry.addData("Voltage", voltage.getVoltage());
+        telemetry.addData("isShootDone", isShootDone);
+        telemetry.addData("velocity", outtake.getVelocity());
 
 
 
@@ -272,16 +277,19 @@ public class anayauton extends OpMode {
 
     public Command shoot() {
         return sequential(
-                instant(() -> outtake.setPower(0.69)),
-                waitMs(5000),
+                // tuning from Comp2Auton: velocity control, 1425 ticks/s, transfer 0.65
                 instant(() -> {
-                    transfer.setPower(0.5);
+                    outtake.setVelocity(1425);
+                    transfer.setPower(0.65);
+                }),
+                waitMs(2000),
+                instant(() -> {
                     intake.setPower(1);
                     gate.setPosition(0.2);
                 }),
-                waitMs(3000),
+                waitMs(5000),
                 instant(() -> {
-                    outtake.setPower(0);
+                    outtake.setVelocity(0);
                     transfer.setPower(0);
                     intake.setPower(0);
                     gate.setPosition(0.5);
@@ -316,6 +324,7 @@ public class anayauton extends OpMode {
 
 
 }
+
 
 
 
