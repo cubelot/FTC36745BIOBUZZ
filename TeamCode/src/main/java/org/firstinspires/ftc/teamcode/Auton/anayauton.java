@@ -72,6 +72,9 @@ public class anayauton extends OpMode {
     private final Pose garden = poseFactory.of(9, 10, 180);
     private final Pose shoot2 = poseFactory.of(60.42, 131.9784, 270);
     private final Pose flower = poseFactory.of(47.9982, 126.4339, 270);
+    // TODO: measure these on the field. Placeholders only.
+    private final Pose otherSide = poseFactory.of(80, 126.4339, 90);   // other side of the field, where the robot tips
+    private final Pose flower2   = poseFactory.of(36, 126.4339, 270);  // the flower next to the first one
     private final Pose park   = poseFactory.of(9.9416, 94.8113, 270);
     //
     private final Pose gardenCtrl  = poseFactory.of(32, 24, 0);
@@ -84,20 +87,24 @@ public class anayauton extends OpMode {
     private final Pose parkCtrl    = poseFactory.of(82.7055, 113.9435, 0);
 
     public class AutonPaths {
-        public Path shoot1ToGarden() {
-            return line(shoot1, garden).linear(shoot1, garden);
+        // shoot1 -> first flower (long trip up the field; add control points if it hits anything)
+        public Path shoot1ToFlower() {
+            return line(shoot1, flower).linear(shoot1, flower);
         }
 
-        public Path gardenToShoot2() {
-            return curve(garden, shoot2Ctrl1, shoot2Ctrl2, shoot2Ctrl3, shoot2Ctrl4, shoot2).linear(garden, shoot2);
+        // first flower -> other side (heading rotates 270 -> 90 on the way)
+        public Path flowerToOtherSide() {
+            return line(flower, otherSide).linear(flower, otherSide);
         }
 
-        public Path shoot2flower() {
-            return curve(shoot2, flowerCtrl, flower).linear(shoot2, flower);
+        // other side -> the flower next to the first one
+        public Path otherSideToFlower2() {
+            return line(otherSide, flower2).linear(otherSide, flower2);
         }
 
-        public Path flowerToShoot2() {
-            return curve(flower, flowerBackCtrl, shoot2).linear(flower, shoot2);
+        // second flower -> shoot2
+        public Path flower2ToShoot2() {
+            return curve(flower2, flowerBackCtrl, shoot2).linear(flower2, shoot2);
         }
 
         public Path shoot2park() {
@@ -193,13 +200,14 @@ public class anayauton extends OpMode {
         schedule(
                 sequential(
                         shoot(),
-                        follow(follower, paths.shoot1ToGarden()),
-                        intakeGarden(),
-                        follow(follower, paths.gardenToShoot2()),
-                        shoot(),
-                        follow(follower, paths.shoot2flower()),
+                        follow(follower, paths.shoot1ToFlower()),
                         flowerIntake(),
-                        follow(follower, paths.flowerToShoot2()),
+                        follow(follower, paths.flowerToOtherSide()),
+                        tip(),
+                        follow(follower, paths.otherSideToFlower2()),
+                        flowerIntake(),
+                        follow(follower, paths.flower2ToShoot2()),
+                        shoot(),
                         follow(follower, paths.shoot2park())
                 )
         );
@@ -282,6 +290,16 @@ public class anayauton extends OpMode {
         );
 
 
+    }
+
+
+    // TODO: replace with whatever actually tips (servo/motor + positions + timing).
+    public Command tip() {
+        return sequential(
+                instant(() -> gate.setPosition(0.2)),   // placeholder action
+                waitMs(1000),
+                instant(() -> gate.setPosition(0.5))
+        );
     }
 
 
