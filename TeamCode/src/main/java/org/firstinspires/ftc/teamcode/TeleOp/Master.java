@@ -42,6 +42,7 @@ public class Master extends OpMode {
 
     private TelemetryManager panelsTelemetry;
 
+
     public static double mPower = 1.0;
     public static double slowModePower = 0.4;
 
@@ -92,9 +93,9 @@ public class Master extends OpMode {
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
-        outtake = hardwareMap.get(DcMotorEx.class, "Outtake");
-        intake = hardwareMap.get(DcMotor.class, "Intake");
-        transfer = hardwareMap.get(DcMotor.class, "Transfer");
+        outtake = hardwareMap.get(DcMotorEx.class, "outtake");
+        intake = hardwareMap.get(DcMotor.class, "intake");
+        transfer = hardwareMap.get(DcMotor.class, "transfer");
 
         gate = hardwareMap.get(Servo.class, "gate");
 
@@ -156,14 +157,23 @@ public class Master extends OpMode {
             driveMultiplier = mPower;
         }
 
-        DrivePowers powers = ManualDrive.fieldCentric(
-                -gamepad1.left_stick_y * driveMultiplier,
-                -gamepad1.left_stick_x * driveMultiplier * 1.1,
-                -gamepad1.right_stick_x * driveMultiplier,
-                follower.pose().heading()
-        );
+//        DrivePowers powers = ManualDrive.fieldCentric(
+//                -gamepad1.left_stick_y * driveMultiplier,
+//                -gamepad1.left_stick_x * driveMultiplier * 1.1,
+//                -gamepad1.right_stick_x * driveMultiplier,
+//                follower.pose().heading()
+//        );
+//
+//        ManualDrive.driveOrHold(follower, powers);
+//        follower.update();
 
-        ManualDrive.driveOrHold(follower, powers);
+
+        ManualDrive.driveOrHold(
+                follower,
+                -gamepad1.left_stick_y * driveMultiplier,
+                gamepad1.left_stick_x * driveMultiplier * 1.1,
+                -gamepad1.right_stick_x * driveMultiplier
+        );
 
         follower.update();
 
