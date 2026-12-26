@@ -18,8 +18,6 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
-import com.qualcomm.robotcore.util.Range;
-
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
@@ -35,6 +33,7 @@ public class Master extends OpMode {
 
     private Servo gate;
     private Servo flower1;
+    private Servo flower2;
 
     private Servo turret1;
     private Servo turret2;
@@ -46,9 +45,7 @@ public class Master extends OpMode {
     public static double mPower = 1.0;
     public static double slowModePower = 0.4;
 
-
     public static boolean flywheelEnabled = false;
-
     public static double targetVelocity = 0.0;
 
     public static double kP = 0.0;
@@ -58,28 +55,34 @@ public class Master extends OpMode {
     public static double bangBangThreshold = 0.0;
     public static boolean useBangBang = false;
 
-    // Keep reference voltage as a nonzero reference.
     public static double referenceVoltage = 13.13;
-
 
     public static double intakePower = 0.0;
     public static double transferPower = 0.0;
+
+    private boolean intakeOn = false;
+    private boolean transferOn = false;
+
+    private boolean intakeToggle = false;
+    private boolean transferToggle = false;
 
     public static double flowerPosition = 0.90;
     public static double flowerOpen = 0.39;
     public static double flowerClosed = 0.90;
 
+    public static boolean flowerOpenState = false;
+
+    // Gate
     public static double gatePosition = 0.90;
     public static double gateOpen = 0.50;
     public static double gateClosed = 0.90;
 
+    public static boolean gateOpenState = false;
 
-    public static double turret1Position = 0.5;
-    public static double turret2Position = 0.5;
+    public static double turret1Position = 0.0;
+    public static double turret2Position = 0.0;
 
-
-    private boolean intakeToggle = false;
-    private boolean transferToggle = false;
+    public static boolean turretControlEnabled = false;
 
 
     @Override
@@ -94,12 +97,15 @@ public class Master extends OpMode {
         transfer = hardwareMap.get(DcMotor.class, "Transfer");
 
         gate = hardwareMap.get(Servo.class, "gate");
+
         flower1 = hardwareMap.get(Servo.class, "flower1");
+        flower2 = hardwareMap.get(Servo.class, "flower2");
 
         turret1 = hardwareMap.get(Servo.class, "turret1");
         turret2 = hardwareMap.get(Servo.class, "turret2");
 
         voltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
+
 
         outtake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         outtake.setDirection(DcMotorSimple.Direction.FORWARD);
@@ -108,19 +114,25 @@ public class Master extends OpMode {
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         transfer.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
+
         outtake.setPower(0);
         intake.setPower(0);
         transfer.setPower(0);
 
+
+        flowerPosition = flowerClosed;
+        gatePosition = gateClosed;
+
         flower1.setPosition(flowerPosition);
+        flower2.setPosition(1.0 - flowerPosition);
+
         gate.setPosition(gatePosition);
 
-        turret1.setPosition(turret1Position);
-        turret2.setPosition(turret2Position);
 
         telemetry.addLine("Master Test Initialized");
         telemetry.update();
     }
+
 
     @Override
     public void start() {
@@ -134,12 +146,15 @@ public class Master extends OpMode {
     @Override
     public void loop() {
 
-        // If right trigger is pressed, use slowModePower.
-        // Otherwise, use the regular mPower.
-        double driveMultiplier =
-                gamepad1.right_trigger > 0.5
-                        ? slowModePower
-                        : mPower;
+
+
+        double driveMultiplier;
+
+        if (gamepad1.right_trigger > 0) {
+            driveMultiplier = slowModePower;
+        } else {
+            driveMultiplier = mPower;
+        }
 
         DrivePowers powers = ManualDrive.fieldCentric(
                 -gamepad1.left_stick_y * driveMultiplier,
@@ -152,133 +167,143 @@ public class Master extends OpMode {
 
         follower.update();
 
+        // flower a;
 
         if (gamepad1.aWasPressed()) {
-            flywheelEnabled = !flywheelEnabled;
+
+            if (flywheelEnabled == false) {
+                flywheelEnabled = true;
+            } else {
+                flywheelEnabled = false;
+            }
         }
 
+        // Intake - right;
 
-        if (gamepad1.right_bumper && !intakeToggle) {
+        if (gamepad1.right_bumper && intakeToggle == false) {
 
-            // If intakePower is approximately zero, turn it ON at 1.0.
-            // Otherwise, turn it OFF at 0.0.
-            intakePower =
-                    Math.abs(intakePower) < 0.001
-                            ? 1.0
-                            : 0.0;
+            if (intakeOn == false) {
+                intakeOn = true;
+                intakePower = 1.0;
+            } else {
+                intakeOn = false;
+                intakePower = 0.0;
+            }
         }
 
         intakeToggle = gamepad1.right_bumper;
 
 
-        if (gamepad1.left_bumper && !transferToggle) {
+        // tranfer = left bumper;
 
-            // If transferPower is approximately zero, turn it ON at 0.57.
-            // Otherwise, turn it OFF at 0.0.
-            transferPower =
-                    Math.abs(transferPower) < 0.001
-                            ? 0.57
-                            : 0.0;
+        if (gamepad1.left_bumper && transferToggle == false) {
+
+            if (transferOn == false) {
+                transferOn = true;
+                transferPower = 0.57;
+            } else {
+                transferOn = false;
+                transferPower = 0.0;
+            }
         }
 
         transferToggle = gamepad1.left_bumper;
 
+        // flower - y;
 
         if (gamepad1.yWasPressed()) {
 
-            // If current position is below 0.6, move to closed.
-            // Otherwise, move to open.
-            flowerPosition =
-                    flowerPosition < 0.6
-                            ? flowerClosed
-                            : flowerOpen;
+            if (flowerOpenState == false) {
+                flowerOpenState = true;
+                flowerPosition = flowerOpen;
+            } else {
+                flowerOpenState = false;
+                flowerPosition = flowerClosed;
+            }
         }
+
+        flower1.setPosition(flowerPosition);
+        flower2.setPosition(flowerPosition);
 
 
         if (gamepad1.bWasPressed()) {
 
-            // If current position is below 0.7, move to closed.
-            // Otherwise, move to open.
-            gatePosition =
-                    gatePosition < 0.7
-                            ? gateClosed
-                            : gateOpen;
+            if (gateOpenState == false) {
+                gateOpenState = true;
+                gatePosition = gateOpen;
+            } else {
+                gateOpenState = false;
+                gatePosition = gateClosed;
+            }
         }
+
+        gate.setPosition(gatePosition);
+
+
 
         double volts = voltage.getVoltage();
 
-        // If voltage is valid, calculate the compensation multiplier.
-        // Otherwise, use 1.0 (no compensation).
-        double voltageMultiplier =
-                volts > 0
-                        ? referenceVoltage / volts
-                        : 1.0;
+        double voltageMultiplier;
+
+        if (volts > 0) {
+            voltageMultiplier = referenceVoltage / volts;
+        } else {
+            voltageMultiplier = 1.0;
+        }
 
 
         double currentVelocity = outtake.getVelocity();
+
         double error = targetVelocity - currentVelocity;
 
         double flywheelPower = 0.0;
 
-        if (!flywheelEnabled || targetVelocity <= 0) {
+        if (flywheelEnabled == false || targetVelocity <= 0) {
 
-            outtake.setPower(0);
+            flywheelPower = 0.0;
 
         } else {
 
-            if (useBangBang && error > bangBangThreshold) {
+            if (useBangBang == true &&
+                    error > bangBangThreshold) {
 
-                // Bang-bang control:
-                // Apply full power when velocity is below target.
                 flywheelPower = 1.0;
 
             } else {
 
-                // Calculate individual control terms.
                 double pTerm = kP * error;
                 double vTerm = kV * targetVelocity;
                 double sTerm = kS;
 
-                // Prevent negative controller output.
-                flywheelPower = Math.max(
-                        0,
-                        pTerm + vTerm + sTerm
-                );
+                flywheelPower = pTerm + vTerm + sTerm;
+
+                if (flywheelPower < 0) {
+                    flywheelPower = 0.0;
+                }
             }
 
-            // Apply voltage compensation to both control modes.
-            flywheelPower *= voltageMultiplier;
-
-            outtake.setPower(flywheelPower);
+            flywheelPower = flywheelPower * voltageMultiplier;
         }
+
+        outtake.setPower(flywheelPower);
+
 
 
         intake.setPower(intakePower);
-
 
         double actualTransferPower =
                 transferPower * voltageMultiplier;
 
         transfer.setPower(actualTransferPower);
 
-        turret1.setPosition(
-                Range.clip(turret1Position, 0.0, 1.0)
-        );
 
 
-        turret2.setPosition(
-                Range.clip(turret2Position, 0.0, 1.0)
-        );
+        if (turretControlEnabled == true) {
 
+            turret1.setPosition(turret1Position);
+            turret2.setPosition(turret2Position);
 
-        flower1.setPosition(
-                Range.clip(flowerPosition, 0.0, 1.0)
-        );
-
-
-        gate.setPosition(
-                Range.clip(gatePosition, 0.0, 1.0)
-        );
+        }
 
 
         Pose robotPose = follower.pose();
@@ -295,7 +320,10 @@ public class Master extends OpMode {
         telemetry.addData("Voltage", volts);
         telemetry.addData("Voltage Multiplier", voltageMultiplier);
 
+        telemetry.addData("Intake On", intakeOn);
         telemetry.addData("Intake Power", intakePower);
+
+        telemetry.addData("Transfer On", transferOn);
         telemetry.addData("Transfer Power", actualTransferPower);
 
         telemetry.addData("Turret 1 Position", turret1Position);
@@ -313,6 +341,7 @@ public class Master extends OpMode {
         );
 
 
+        // Panels telemetry
         panelsTelemetry.addData("Flywheel Enabled", flywheelEnabled);
         panelsTelemetry.addData("Target Velocity", targetVelocity);
         panelsTelemetry.addData("Current Velocity", currentVelocity);
@@ -354,8 +383,16 @@ public class Master extends OpMode {
     @Override
     public void stop() {
 
-        if (outtake != null) outtake.setPower(0);
-        if (intake != null) intake.setPower(0);
-        if (transfer != null) transfer.setPower(0);
+        if (outtake != null) {
+            outtake.setPower(0);
+        }
+
+        if (intake != null) {
+            intake.setPower(0);
+        }
+
+        if (transfer != null) {
+            transfer.setPower(0);
+        }
     }
 }
