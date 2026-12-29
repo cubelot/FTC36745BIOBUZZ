@@ -1,6 +1,8 @@
 
 package org.firstinspires.ftc.teamcode.TeleOp;
 
+import android.graphics.Color;
+
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
@@ -15,9 +17,14 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.DistanceSensor;
+
+import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.ServoImplEx;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
@@ -28,6 +35,7 @@ public class Master extends OpMode {
     private Follower follower;
 
     private DcMotorEx outtake;
+    private DistanceSensor rangeSensor;
     private DcMotor intake;
     private DcMotor transfer;
 
@@ -35,8 +43,8 @@ public class Master extends OpMode {
     private Servo flower1;
     private Servo flower2;
 
-    private Servo turret1;
-    private Servo turret2;
+    private ServoImplEx turret1;
+    private ServoImplEx turret2;
 
     private VoltageSensor voltage;
 
@@ -54,24 +62,28 @@ public class Master extends OpMode {
 
     public static double bangBangThreshold = 0.0;
     public static boolean useBangBang = false;
-
+    public static int numPollen = 0;
+    public static boolean curPollen = false;
     public static double referenceVoltage = 13.13;
 
-    public static double intakePower = 0.0;
-    public static double transferPower = 0.0;
+    public static double intakePower = -0.8;
+    public static double transferPower = 0.8;
 
 
-    public static double flowerPosition = 0.90;
-    public static double flowerOpen = 0.39;
-    public static double flowerClosed = 0.90;
+    public static double flowerPosition = 0.5;
+    public static double flowerOpen = 0.5;
+    public static double flowerClosed = 0.5;
 
-    public static double gatePosition = 0.90;
-    public static double gateOpen = 0.50;
-    public static double gateClosed = 0.90;
 
-    public static double turret1Position = 0.0;
-    public static double turret2Position = 0.0;
+    public static double gatePosition = 0.55;
+    public static double gateOpen = 0.3;
+    public static double gateClosed = 0.55;
 
+    public static double turretPosition = 0.5;
+
+
+    public static double countEnter = 6;
+    public static double countExit = 15;
 
 
     @Override
@@ -80,7 +92,7 @@ public class Master extends OpMode {
         follower = Constants.create(hardwareMap);
 
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
-
+        rangeSensor = hardwareMap.get(DistanceSensor.class, "range");
         outtake = hardwareMap.get(DcMotorEx.class, "outtake");
         intake = hardwareMap.get(DcMotor.class, "intake");
         transfer = hardwareMap.get(DcMotor.class, "transfer");
@@ -90,9 +102,11 @@ public class Master extends OpMode {
         flower1 = hardwareMap.get(Servo.class, "flower1");
         flower2 = hardwareMap.get(Servo.class, "flower2");
 
-        turret1 = hardwareMap.get(Servo.class, "turret1");
-        turret2 = hardwareMap.get(Servo.class, "turret2");
+        turret1 = hardwareMap.get(ServoImplEx.class, "turret1");
+        turret2 = hardwareMap.get(ServoImplEx.class, "turret2");
 
+        turret1.setPwmRange(new PwmControl.PwmRange(500, 2500));
+        turret2.setPwmRange(new PwmControl.PwmRange(500, 2500));
         voltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
 
 
@@ -111,16 +125,15 @@ public class Master extends OpMode {
         flowerPosition = flowerClosed;
         gatePosition = gateClosed;
 
-        turret1Position = turret1.getPosition();
-        turret2Position = turret2.getPosition();
 
         flower1.setPosition(flowerPosition);
         flower2.setPosition(1.0 - flowerPosition);
 
         gate.setPosition(gatePosition);
 
-        turret1.setPosition(turret1Position);
-        turret2.setPosition(turret2Position);
+        turret1.setPosition(turretPosition);
+        turret2.setPosition(turretPosition);
+
 
         telemetry.addLine("Master Test Initialized");
         telemetry.update();
@@ -163,7 +176,7 @@ public class Master extends OpMode {
         ManualDrive.driveOrHold(
                 follower,
                 -gamepad1.left_stick_y * driveMultiplier,
-                gamepad1.left_stick_x * driveMultiplier * 1.1,
+                -gamepad1.left_stick_x * driveMultiplier * 1.1,
                 -gamepad1.right_stick_x * driveMultiplier
         );
 
@@ -211,7 +224,7 @@ public class Master extends OpMode {
             voltageMultiplier = 1.0;
         }
 
-        flywheelPower = transferPower * voltageMultiplier;
+
 
         if (flywheelPower > 1.0) {
             flywheelPower = 1.0;
@@ -220,16 +233,31 @@ public class Master extends OpMode {
             flywheelPower = 0;
         }
 
-        outtake.setPower(flywheelPower);
+        if(flywheelEnabled)
+            outtake.setPower(flywheelPower);
+        else
+            outtake.setPower(0);
 
 
         // INTAKE \\
 
         if (gamepad1.right_bumper) {
-            intake.setPower(intakePower);
-            }
+            if(numPollen == 3)
+                intake.setPower(intakePower*0.8);
+            else if(numPollen < 3)
+                intake.setPower(intakePower);
+            else
+                intake.setPower(0);
+            if(numPollen <= 1)
+                transfer.setPower(transferPower);
+            else if(numPollen <= 2)
+                transfer.setPower(transferPower*0);
+            else
+                transfer.setPower(0);
+        }
         else {
             intake.setPower(0);
+            transfer.setPower(0);
         }
 
 
@@ -237,12 +265,13 @@ public class Master extends OpMode {
 
         double actualTransferPower = transferPower * voltageMultiplier;
 
-        if (gamepad1.left_bumper) {
-            transfer.setPower(actualTransferPower);
-        }
-        else {
-            transfer.setPower(0);
-        }
+//        if (gamepad1.left_bumper) {
+//
+//
+//        }
+//        else {
+//            transfer.setPower(0);
+//        }
 
 
         // FLOWER \\
@@ -262,22 +291,32 @@ public class Master extends OpMode {
 
         // GATE \\
 
-        if (gamepad1.bWasPressed()) {
-
-            if (gatePosition == gateClosed) {
-                gatePosition = gateOpen;
-            } else {
-                gatePosition = gateClosed;
-            }
-        }
+        if (gamepad1.b) {
+            numPollen = 0;
+            gatePosition = gateOpen;
+        } else
+            gatePosition = gateClosed;
 
         gate.setPosition(gatePosition);
 
         // TURRET \\
 
-        turret1.setPosition(turret1Position);
-        turret2.setPosition(turret2Position);
+        turret1.setPosition(turretPosition);
+        turret2.setPosition(turretPosition);
 
+        // DISTANCE \\
+
+        double distanceCm = rangeSensor.getDistance(DistanceUnit.CM);
+
+        if(distanceCm < countEnter && !curPollen){
+            //first time detecting pollen
+            numPollen++;
+            curPollen = true;
+        }
+        else if(distanceCm > countExit && curPollen){
+            //first time pollen leaves
+            curPollen = false;
+        }
 
         // TELEMETRY \\
 
@@ -299,12 +338,14 @@ public class Master extends OpMode {
         telemetry.addData("Flower Position", flowerPosition);
         telemetry.addData("Gate Position", gatePosition);
 
-        telemetry.addData("Turret 1 Position", turret1Position);
-        telemetry.addData("Turret 2 Position", turret2Position);
+        telemetry.addData("Turret Position", turretPosition);
 
         telemetry.addData("Robot X", robotPose.x());
         telemetry.addData("Robot Y", robotPose.y());
 
+        telemetry.addData("distance", "%.2f", distanceCm);
+        telemetry.addData("curPollen", curPollen);
+        telemetry.addData("numPollen", numPollen);
         telemetry.addData(
                 "Robot Heading",
                 Math.toDegrees(robotPose.heading())
@@ -330,8 +371,8 @@ public class Master extends OpMode {
         panelsTelemetry.addData("Intake Power", intakePower);
         panelsTelemetry.addData("Transfer Power", actualTransferPower);
 
-        panelsTelemetry.addData("Turret 1", turret1Position);
-        panelsTelemetry.addData("Turret 2", turret2Position);
+        panelsTelemetry.addData("Turret Position", turretPosition);
+
 
         panelsTelemetry.addData("Flower Position", flowerPosition);
         panelsTelemetry.addData("Gate Position", gatePosition);
@@ -341,6 +382,9 @@ public class Master extends OpMode {
 
         panelsTelemetry.addData("Robot Heading", Math.toDegrees(robotPose.heading()));
 
+        panelsTelemetry.addData("distance", distanceCm);
+        panelsTelemetry.addData("curPollen", curPollen);
+        panelsTelemetry.addData("numPollen", numPollen);
         panelsTelemetry.update();
         telemetry.update();
     }
