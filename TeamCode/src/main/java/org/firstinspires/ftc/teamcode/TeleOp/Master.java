@@ -163,23 +163,23 @@ public class Master extends OpMode {
             driveMultiplier = mPower;
         }
 
-//        DrivePowers powers = ManualDrive.fieldCentric(
-//                -gamepad1.left_stick_y * driveMultiplier,
-//                -gamepad1.left_stick_x * driveMultiplier * 1.1,
-//                -gamepad1.right_stick_x * driveMultiplier,
-//                follower.pose().heading()
-//        );
-//
-//        ManualDrive.driveOrHold(follower, powers);
-//        follower.update();
-
-
-        ManualDrive.driveOrHold(
-                follower,
+        DrivePowers powers = ManualDrive.fieldCentric(
                 -gamepad1.left_stick_y * driveMultiplier,
                 -gamepad1.left_stick_x * driveMultiplier * 1.1,
-                -gamepad1.right_stick_x * driveMultiplier
+                -gamepad1.right_stick_x * driveMultiplier,
+                follower.pose().heading()
         );
+
+        ManualDrive.driveOrHold(follower, powers);
+        follower.update();
+
+
+//        ManualDrive.driveOrHold(
+//                follower,
+//                -gamepad1.left_stick_y * driveMultiplier,
+//                -gamepad1.left_stick_x * driveMultiplier * 1.1,
+//                -gamepad1.right_stick_x * driveMultiplier
+//        );
 
 
         follower.update();
