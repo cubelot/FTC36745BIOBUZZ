@@ -217,6 +217,7 @@ public class Master extends OpMode {
         }
 
 
+
         // VOLTS \\
 
         double volts = voltage.getVoltage();
@@ -249,9 +250,17 @@ public class Master extends OpMode {
             else
                 transfer.setPower(0);
         }
+
+        else if(gamepad1.left_bumper){
+            intake.setPower(-0.5);
+            transfer.setPower(1);
+            numPollen = 0;
+
+        }
         else {
             intake.setPower(0);
             transfer.setPower(0);
+
         }
 
 
@@ -285,14 +294,11 @@ public class Master extends OpMode {
 
         // GATE \\
 
-        if (gamepad1.b) {
-            numPollen = 0;
-            gatePosition = gateOpen;
+
+        if(gamepad1.b){
+            gate.setPosition(gateOpen);
         } else
-            gatePosition = gateClosed;
-
-        gate.setPosition(gatePosition);
-
+            gate.setPosition(gateClosed);
         // TURRET \\
 
         turret1.setPosition(turretPosition);
