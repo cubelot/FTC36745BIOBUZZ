@@ -1,14 +1,13 @@
 package org.firstinspires.ftc.teamcode.TeleOp;
-import com.seattlesolvers.solverslib.pedroCommand.TurnToCommand;
 
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.Telemetry;
 
-public class TurretAim_Anay_Tried_His_Best  {
+public class TurretAim  {
 
     public static double turret1Center = 0.5; //i think bruh change if wrong
     public static double turret2Center = 0.5;
@@ -23,7 +22,7 @@ public class TurretAim_Anay_Tried_His_Best  {
 
         double targetHeading = 0;
 
-        targetHeading = Math.atan2(86 - currentPose.y(), 58 - currentPose.x());
+        targetHeading = Math.atan2(hiveY - currentPose.y(), 58 - currentPose.x());
 
 
         double turn = targetHeading - currentPose.heading();
@@ -35,6 +34,7 @@ public class TurretAim_Anay_Tried_His_Best  {
 
         turret1.setPosition(turret1Center + turn / turretRange);
         turret2.setPosition(turret2Center + turn / turretRange);
+
 
 
     }

@@ -43,7 +43,6 @@ public class anayauton extends OpMode {
 
 
     private Servo flowerServo1;
-    private Servo flowerServo2;
 
     private Servo gate;
 
@@ -128,7 +127,6 @@ public class anayauton extends OpMode {
 
 
         flowerServo1 = hardwareMap.get(Servo.class, "flower1");
-        flowerServo2 = hardwareMap.get(Servo.class, "flower2");
 
 
         voltage = hardwareMap.get(VoltageSensor.class, "Control Hub");
@@ -314,11 +312,9 @@ public class anayauton extends OpMode {
     public Command flowerIntake() {
         return sequential(
                 instant(() -> flowerServo1.setPosition(0.4)),
-                instant(() -> flowerServo2.setPosition(0.6)),
                 instant(() -> intake.setPower(1)),
                 waitMs(5000),
-                instant(() -> flowerServo1.setPosition(1)),
-                instant(() -> flowerServo2.setPosition(0))
+                instant(() -> flowerServo1.setPosition(1))
         );
     }
 
