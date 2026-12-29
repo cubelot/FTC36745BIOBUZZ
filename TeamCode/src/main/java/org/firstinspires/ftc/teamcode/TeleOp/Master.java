@@ -49,6 +49,7 @@ public class Master extends OpMode {
     private VoltageSensor voltage;
 
     private TelemetryManager panelsTelemetry;
+    public static double flywheelPower = 0.8;
 
     public static double mPower = 1.0;
     public static double slowModePower = 0.4;
@@ -189,29 +190,32 @@ public class Master extends OpMode {
 
         double error = targetVelocity - currentVelocity;
 
-        double flywheelPower = 0.0;
+//        double flywheelPower = 0.0;
+//
+//            if (useBangBang == true && error > bangBangThreshold) {
+//
+//                flywheelPower = 1.0;
+//
+//            } else {
+//
+//                double pTerm = kP * error;
+//                double vTerm = kV * targetVelocity;
+//                double sTerm = kS;
+//
+//                flywheelPower = pTerm + vTerm + sTerm;
+//                if (flywheelPower < 0) {
+//                    flywheelPower = 0.0;
+//                }
+//            }
 
-        if (gamepad1.left_trigger_pressed && targetVelocity > 0) {
-            if (useBangBang == true && error > bangBangThreshold) {
 
-                flywheelPower = 1.0;
 
-            } else {
-
-                double pTerm = kP * error;
-                double vTerm = kV * targetVelocity;
-                double sTerm = kS;
-
-                flywheelPower = pTerm + vTerm + sTerm;
-                if (flywheelPower < 0) {
-                    flywheelPower = 0.0;
-                }
-            }
+        if (gamepad1.left_trigger_pressed) {
+            outtake.setPower(flywheelPower);
+        } else {
+            outtake.setPower(0);
         }
-            else {
 
-                flywheelPower = 0.0;
-            }
 
         // VOLTS \\
 
@@ -226,17 +230,7 @@ public class Master extends OpMode {
 
 
 
-        if (flywheelPower > 1.0) {
-            flywheelPower = 1.0;
-        }
-        else if (flywheelPower < 0) {
-            flywheelPower = 0;
-        }
 
-        if(flywheelEnabled)
-            outtake.setPower(flywheelPower);
-        else
-            outtake.setPower(0);
 
 
         // INTAKE \\
