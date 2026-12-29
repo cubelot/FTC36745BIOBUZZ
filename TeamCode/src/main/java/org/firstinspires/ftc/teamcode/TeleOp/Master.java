@@ -82,8 +82,8 @@ public class Master extends OpMode {
     public static double turretPosition = 0.5;
 
 
-    public static double countEnter = 6;
-    public static double countExit = 15;
+    public static double countEnter = 8;
+    public static double countExit = 8;
 
 
     @Override
