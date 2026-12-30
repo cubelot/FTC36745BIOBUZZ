@@ -38,7 +38,7 @@ public class Macro {
 
         double turn = targetHeading - currentPose.heading();
         //
-
+        //
         if (turn >= wrapRestriction){
             turn = 360 - turn;
         }
