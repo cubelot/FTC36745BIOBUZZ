@@ -6,6 +6,7 @@ import android.graphics.Color;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
+import org.firstinspires.ftc.teamcode.TeleOp.Macro;
 
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
@@ -149,7 +150,7 @@ public class Master extends OpMode {
         }
     }
 
-
+    double turnVal;
     @Override
     public void loop() {
 
@@ -207,6 +208,8 @@ public class Master extends OpMode {
 //                    flywheelPower = 0.0;
 //                }
 //            }
+
+        turnVal = Macro.turretAim(follower.pose(), turret1, turret2);
 
 
 
@@ -299,10 +302,10 @@ public class Master extends OpMode {
             gate.setPosition(gateOpen);
         } else
             gate.setPosition(gateClosed);
-        // TURRET \\
-
-        turret1.setPosition(turretPosition);
-        turret2.setPosition(turretPosition);
+//        // TURRET \\
+//
+//        turret1.setPosition(turretPosition);
+//        turret2.setPosition(turretPosition);
 
         // DISTANCE \\
 
@@ -350,6 +353,8 @@ public class Master extends OpMode {
                 "Robot Heading",
                 Math.toDegrees(robotPose.heading())
         );
+        telemetry.addData("turret target angle:", turnVal);
+        telemetry.addData("current turret angle:", turret1.getPosition());
 
 
         // PANELS TELEMETRY \\

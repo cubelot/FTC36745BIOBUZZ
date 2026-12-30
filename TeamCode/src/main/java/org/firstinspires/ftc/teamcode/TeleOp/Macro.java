@@ -21,30 +21,45 @@ public class Macro {
         Pose turnPose = new Pose(currentPose.x(), currentPose.y(), targetHeading);
         follower.hold(turnPose);
     }
-    public static void turretAim(Pose currentPose, Follower follower, Servo turret1, Servo turret2){
+    public static double turretAim(Pose currentPose, Servo turret1, Servo turret2){
         double turret1Center = 0.5; //i think bruh change if wrong
         double turret2Center = 0.5;
 
-        double wrapRestriction = 235;
+        double wrapRestriction = 180;
 
-        double turretRange = 360;
+        double turretRange = 384;
         double hiveX = 58;
-        double hiveY = currentPose.y() > 72 ? 86 : 60;
+        double turn = 0;
 
-        double targetHeading = 0;
+        double targetHeading;
 
-        targetHeading = Math.atan2(hiveY - currentPose.y(), hiveX - currentPose.x());
+        if(currentPose.y() >= 72) {
+            targetHeading = Math.toDegrees(Math.atan2(86 - currentPose.y(), hiveX - currentPose.x()));
+            turn = targetHeading - Math.toDegrees(currentPose.heading());
+            if(turn < -180)
+                turn += 360;
+            turret1.setPosition(turret1Center + turn / turretRange);
+            turret2.setPosition(turret2Center + turn / turretRange);
+        } else if (currentPose.y() < 72) {
+            targetHeading = Math.toDegrees(Math.atan2(60 - currentPose.y(), hiveX - currentPose.x()));
+            turn = targetHeading - Math.toDegrees(currentPose.heading());
+            if(turn < -180)
+                turn += 360;
+            turret1.setPosition(turret1Center + turn / turretRange);
+            turret2.setPosition(turret2Center + turn / turretRange);
 
-
-        double turn = targetHeading - currentPose.heading();
-        //
-        //
-        if (turn >= wrapRestriction){
-            turn = 360 - turn;
         }
 
-        turret1.setPosition(turret1Center + turn / turretRange);
-        turret2.setPosition(turret2Center + turn / turretRange);
+            return turn;
+
+
+        //
+        //
+        /*if (turn >= wrapRestriction){
+            turn = 360 - turn;
+//        }*/
+//
+
 
 
 
